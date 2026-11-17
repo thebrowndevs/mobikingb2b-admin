@@ -3,6 +3,10 @@ import { useState } from 'react';
 import { Pencil, Trash, Tag } from 'lucide-react';
 import { Table, TableHeader, TableRow, TableCell, TableHead, TableBody } from '@/components/ui/table';
 import { Switch } from '@/components/ui/switch';
+import { Badge } from '@/components/ui/badge';
+import { Button } from '@/components/ui/button';
+import DeleteConfirmationDialog from './DeleteConfirmationDialog ';
+import { formatInTimeZone } from 'date-fns-tz';
 
 export default function CouponsTable({
     error,
@@ -36,13 +40,18 @@ export default function CouponsTable({
 
     function formatDateParts(date) {
         if (!date) return { date: '-', time: '-' };
-        const d = new Date(date);
-        d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); // shift to local
+        try {
+            const d = new Date(date);
+            if (isNaN(d.getTime())) return { date: '-', time: '-' };
+            d.setMinutes(d.getMinutes() - d.getTimezoneOffset()); // shift to local
 
-        return {
-            date: formatInTimeZone(d, "UTC", "dd MMM yyyy"),
-            time: formatInTimeZone(d, "UTC", "hh:mm a")
-        };
+            return {
+                date: formatInTimeZone(d, "UTC", "dd MMM yyyy"),
+                time: formatInTimeZone(d, "UTC", "hh:mm a")
+            };
+        } catch {
+            return { date: '-', time: '-' };
+        }
     }
 
     const handleDeleteClick = (id) => {

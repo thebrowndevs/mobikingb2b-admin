@@ -465,10 +465,10 @@ function page() {
                                                     </span>
                                                 </td>
                                                 <td className="p-3 whitespace-nowrap text-xs font-mono text-slate-600">
-                                                    {payment.phonepeOrderId || payment.razorpayOrderId || "—"}
+                                                    {payment.hdfcOrderId || payment.phonepeOrderId || payment.razorpayOrderId || "—"}
                                                 </td>
                                                 <td className="p-3 whitespace-nowrap text-xs font-mono text-slate-600">
-                                                    {payment.paymentId || payment.phonepePaymentId || payment.razorpayPaymentId || "—"}
+                                                    {payment.paymentId || payment.hdfcPaymentId || payment.phonepePaymentId || payment.razorpayPaymentId || "—"}
                                                 </td>
                                                 <td className="p-3 whitespace-nowrap text-slate-900">
                                                     ₹{payment.subtotal?.toLocaleString() || "0"}
@@ -627,6 +627,7 @@ function page() {
                                     <SelectContent>
                                         <SelectItem value="razorpay">Razorpay</SelectItem>
                                         <SelectItem value="phonepe">PhonePe</SelectItem>
+                                        <SelectItem value="hdfc">HDFC SmartGateway</SelectItem>
                                     </SelectContent>
                                 </Select>
                             </div>

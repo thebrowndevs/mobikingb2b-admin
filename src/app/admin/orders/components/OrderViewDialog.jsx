@@ -159,7 +159,7 @@ export function OrderViewDialog({ order, children }) {
                     </section>
 
                     {/* Payment & Refund Details */}
-                    {(order?.razorpayOrderId || order?.phonepeOrderId || order?.refundStatus) && (
+                    {(order?.razorpayOrderId || order?.phonepeOrderId || order?.hdfcOrderId || order?.refundStatus) && (
                         <section className="grid grid-cols-1 sm:grid-cols-2 gap-4 my-2 border-t pt-3 text-sm">
                             <div>
                                 <Badge variant={'secondary'} className={'mb-1'}>Payment Details</Badge>
@@ -177,6 +177,13 @@ export function OrderViewDialog({ order, children }) {
                                         <p><strong>PhonePe Payment ID:</strong> {safe(order?.phonepePaymentId)}</p>
                                         <p><strong>PhonePe UTR:</strong> {safe(order?.phonepeUtr)}</p>
                                         <p><strong>PhonePe Payment Mode:</strong> {safe(order?.phonepePaymentMode)}</p>
+                                    </>
+                                )}
+                                {order?.hdfcOrderId && (
+                                    <>
+                                        <p><strong>Gateway:</strong> <span className="ml-1 px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-[#004c8f] text-white">HDFC</span></p>
+                                        <p><strong>HDFC Order ID:</strong> {safe(order?.hdfcOrderId)}</p>
+                                        <p><strong>HDFC Payment ID:</strong> {safe(order?.hdfcPaymentId)}</p>
                                     </>
                                 )}
                             </div>

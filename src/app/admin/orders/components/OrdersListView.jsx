@@ -193,6 +193,11 @@ export default function OrdersListView({ error, orders = [], canEdit, orderType 
                                                         PhonePe
                                                     </span>
                                                 )}
+                                                {o?.hdfcOrderId && (
+                                                    <span className="ml-1.5 px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-[#004c8f] text-white">
+                                                        HDFC
+                                                    </span>
+                                                )}
                                             </p>
 
                                             {!abandoned &&

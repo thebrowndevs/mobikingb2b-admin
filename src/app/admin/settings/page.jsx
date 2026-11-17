@@ -21,7 +21,10 @@ export default function SettingsPage() {
         iosAppLink: "",
         logoImage: "",
         minOrderLimit: "",
-        minQuotationLimit: ""
+        minQuotationLimit: "",
+        enableRazorpay: true,
+        enablePhonepe: true,
+        enableHdfc: false
     });
 
     useEffect(() => {
@@ -58,6 +61,7 @@ export default function SettingsPage() {
                         minQuotationLimit: data.data.minQuotationLimit !== undefined ? String(data.data.minQuotationLimit) : "0",
                         enableRazorpay: data.data.paymentGatewaySettings?.enableRazorpay !== undefined ? data.data.paymentGatewaySettings.enableRazorpay : true,
                         enablePhonepe: data.data.paymentGatewaySettings?.enablePhonepe !== undefined ? data.data.paymentGatewaySettings.enablePhonepe : true,
+                        enableHdfc: data.data.paymentGatewaySettings?.enableHdfc !== undefined ? data.data.paymentGatewaySettings.enableHdfc : false,
                     });
                 }
             }
@@ -79,7 +83,8 @@ export default function SettingsPage() {
                 minQuotationLimit: Number(companyDetails.minQuotationLimit || 0),
                 paymentGatewaySettings: {
                     enableRazorpay: !!companyDetails.enableRazorpay,
-                    enablePhonepe: !!companyDetails.enablePhonepe
+                    enablePhonepe: !!companyDetails.enablePhonepe,
+                    enableHdfc: !!companyDetails.enableHdfc
                 }
             };
             const res = await fetch(
@@ -260,7 +265,7 @@ export default function SettingsPage() {
                         </h2>
                         <p className="text-xs text-slate-400">Enable or disable payment gateways for website and app checkouts</p>
                     </div>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                         <label className="flex items-center justify-between p-4 border border-bdr2 rounded-xl bg-back1 cursor-pointer hover:border-slate-300 transition-all">
                             <div className="flex items-center gap-3">
                                 <img src="/razorpay-icon.png" alt="Razorpay" className="w-8 h-8 object-contain" />
@@ -290,6 +295,24 @@ export default function SettingsPage() {
                                 className="h-5 w-5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
                                 checked={!!companyDetails.enablePhonepe}
                                 onChange={(e) => setCompanyDetails(prev => ({ ...prev, enablePhonepe: e.target.checked }))}
+                            />
+                        </label>
+
+                        <label className="flex items-center justify-between p-4 border border-bdr2 rounded-xl bg-back1 cursor-pointer hover:border-slate-300 transition-all">
+                            <div className="flex items-center gap-3">
+                                <div className="w-8 h-8 rounded-lg bg-blue-50 border border-blue-200 flex items-center justify-center font-bold text-[10px] text-blue-700">
+                                    HDFC
+                                </div>
+                                <div>
+                                    <p className="font-semibold text-sm text-slate-800">HDFC SmartGateway</p>
+                                    <p className="text-xs text-slate-400">Cards, UPI, NetBanking via HDFC</p>
+                                </div>
+                            </div>
+                            <input
+                                type="checkbox"
+                                className="h-5 w-5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer"
+                                checked={!!companyDetails.enableHdfc}
+                                onChange={(e) => setCompanyDetails(prev => ({ ...prev, enableHdfc: e.target.checked }))}
                             />
                         </label>
                     </div>
