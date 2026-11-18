@@ -32,6 +32,7 @@ import {
   FileSpreadsheet,
   ChevronDown,
   ChevronRight,
+  Truck,
 } from "lucide-react";
 import Image from "next/image";
 import { Badge } from "@/components/ui/badge";
@@ -295,6 +296,34 @@ function PricingPanel({ product }) {
         <InfoRow label="Base Price (excl. GST)" value={product.basePrice != null ? `₹${Number(product.basePrice).toFixed(2)}` : "—"} />
         <InfoRow label="GST Rate" value={`${product.gst ?? 18}%`} />
         <InfoRow label="Pricing Type" value={product.sellingPrice?.type || "variable"} />
+      </SectionCard>
+
+      {/* Physical Dimensions & Delivery */}
+      <SectionCard title="Physical Dimensions & Shipping" icon={Truck}>
+        <InfoRow
+          label="Dimensions (L × B × H)"
+          value={
+            product.dimensions?.length || product.dimensions?.breadth || product.dimensions?.height
+              ? `${product.dimensions?.length || 0} × ${product.dimensions?.breadth || 0} × ${product.dimensions?.height || 0} cm`
+              : "—"
+          }
+        />
+        <InfoRow
+          label="Packaging Volume"
+          value={product.dimensions?.volume ? `${product.dimensions.volume} cm³` : "—"}
+        />
+        <InfoRow
+          label="Volumetric Weight"
+          value={product.dimensions?.volumetricWeight ? `${product.dimensions.volumetricWeight} kg` : "—"}
+        />
+        <InfoRow
+          label="Base Delivery Charge"
+          value={
+            product.baseDeliveryCharge != null
+              ? `₹${Number(product.baseDeliveryCharge).toFixed(2)}`
+              : "—"
+          }
+        />
       </SectionCard>
 
       {/* Slabs Table as ranges */}

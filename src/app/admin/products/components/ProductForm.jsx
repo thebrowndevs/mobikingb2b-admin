@@ -75,6 +75,18 @@ const step2Schema = z.object({
     if (val === "" || val === null || val === undefined) return undefined;
     return typeof val === "string" ? Number(val) : val;
   }, z.number().min(1).optional().nullable()),
+  length: z.preprocess((val) => {
+    if (val === "" || val === null || val === undefined) return undefined;
+    return typeof val === "string" ? Number(val) : val;
+  }, z.number().min(0).optional().nullable()),
+  breadth: z.preprocess((val) => {
+    if (val === "" || val === null || val === undefined) return undefined;
+    return typeof val === "string" ? Number(val) : val;
+  }, z.number().min(0).optional().nullable()),
+  height: z.preprocess((val) => {
+    if (val === "" || val === null || val === undefined) return undefined;
+    return typeof val === "string" ? Number(val) : val;
+  }, z.number().min(0).optional().nullable()),
   sellingPrice: z
     .object({
       type: z.enum(["fixed", "slabs"]).default("fixed"),
@@ -92,7 +104,8 @@ const step2Schema = z.object({
 
 const cleanOptionalNumber = (val) => {
   if (val === "" || val === null || val === undefined) return null;
-  return Number(val);
+  const num = Number(val);
+  return isNaN(num) ? null : num;
 };
 
 export default function ProductForm({ productId: initialProductId }) {
@@ -146,6 +159,9 @@ export default function ProductForm({ productId: initialProductId }) {
       basePrice: "",
       discount: "",
       moq: 1,
+      length: "",
+      breadth: "",
+      height: "",
       sellingPrice: {
         type: "variable",
         slabs: [{ quantity: 1, price: "" }],
@@ -196,6 +212,9 @@ export default function ProductForm({ productId: initialProductId }) {
         basePrice: product?.basePrice ?? "",
         discount: product?.discount ?? "",
         moq: product?.moq ?? 1,
+        length: product?.dimensions?.length ?? "",
+        breadth: product?.dimensions?.breadth ?? "",
+        height: product?.dimensions?.height ?? "",
         sellingPrice: product?.sellingPrice || {
           type: "variable",
           slabs: [{ quantity: 1, price: "" }],
@@ -292,6 +311,9 @@ export default function ProductForm({ productId: initialProductId }) {
         discount: cleanOptionalNumber(values.discount),
         moq: cleanOptionalNumber(values.moq) || 1,
         sellingPrice: values.sellingPrice,
+        length: cleanOptionalNumber(values.length),
+        breadth: cleanOptionalNumber(values.breadth),
+        height: cleanOptionalNumber(values.height),
       };
 
       const toastId = toast.loading("Saving pricing configurations...");

@@ -3,10 +3,28 @@
 import React, { useEffect, useState } from "react";
 import toast from "react-hot-toast";
 import LoaderButton from "@/components/custom/LoaderButton";
+import MigrationProgressDialog from "./components/MigrationProgressDialog";
+import { useAuthStore } from "@/store/useAuthStore";
+
+const getAdminToken = () => {
+    try {
+        const storeToken = useAuthStore.getState().accessToken;
+        if (storeToken) return storeToken;
+        const str = typeof window !== "undefined" ? localStorage.getItem("authState") : null;
+        if (str) {
+            const parsed = JSON.parse(str);
+            if (parsed?.accessToken) return parsed.accessToken;
+        }
+    } catch {}
+    return (typeof window !== "undefined" ? localStorage.getItem("accessToken") : null) || "";
+};
 
 export default function SettingsPage() {
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
+    const [isMigrationOpen, setIsMigrationOpen] = useState(false);
+    const [migrationScope, setMigrationScope] = useState(null);
+    const [previousSettings, setPreviousSettings] = useState(null);
 
     const [companyDetails, setCompanyDetails] = useState({
         phoneNo: "",
@@ -24,7 +42,11 @@ export default function SettingsPage() {
         minQuotationLimit: "",
         enableRazorpay: true,
         enablePhonepe: true,
-        enableHdfc: false
+        enableHdfc: false,
+        firstKgCharge: 100,
+        additionalKgCharge: 70,
+        volumeMultiplier: 1.2,
+        volumetricDivisor: 5000
     });
 
     useEffect(() => {
@@ -33,12 +55,12 @@ export default function SettingsPage() {
 
     async function fetchDetails() {
         try {
-            const token = localStorage.getItem("accessToken");
+            const token = getAdminToken();
             const res = await fetch(
-                (process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000/api/v1") + "/policy/company-details",
+                (process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:8000/api/v1") + "/policy/company-details",
                 {
                     headers: {
-                        Authorization: `Bearer ${token}`
+                        ...(token ? { Authorization: `Bearer ${token}` } : {})
                     }
                 }
             );
@@ -62,6 +84,10 @@ export default function SettingsPage() {
                         enableRazorpay: data.data.paymentGatewaySettings?.enableRazorpay !== undefined ? data.data.paymentGatewaySettings.enableRazorpay : true,
                         enablePhonepe: data.data.paymentGatewaySettings?.enablePhonepe !== undefined ? data.data.paymentGatewaySettings.enablePhonepe : true,
                         enableHdfc: data.data.paymentGatewaySettings?.enableHdfc !== undefined ? data.data.paymentGatewaySettings.enableHdfc : false,
+                        firstKgCharge: data.data.deliveryChargeSettings?.firstKgCharge !== undefined ? data.data.deliveryChargeSettings.firstKgCharge : 100,
+                        additionalKgCharge: data.data.deliveryChargeSettings?.additionalKgCharge !== undefined ? data.data.deliveryChargeSettings.additionalKgCharge : 70,
+                        volumeMultiplier: data.data.deliveryChargeSettings?.volumeMultiplier !== undefined ? data.data.deliveryChargeSettings.volumeMultiplier : 1.2,
+                        volumetricDivisor: data.data.deliveryChargeSettings?.volumetricDivisor !== undefined ? data.data.deliveryChargeSettings.volumetricDivisor : 5000,
                     });
                 }
             }
@@ -76,7 +102,13 @@ export default function SettingsPage() {
         e.preventDefault();
         setSaving(true);
         try {
-            const token = localStorage.getItem("accessToken");
+            const token = getAdminToken();
+            const prevSettings = {
+                firstKgCharge: companyDetails.firstKgCharge,
+                additionalKgCharge: companyDetails.additionalKgCharge,
+                volumeMultiplier: companyDetails.volumeMultiplier,
+                volumetricDivisor: companyDetails.volumetricDivisor
+            };
             const payload = {
                 ...companyDetails,
                 minOrderLimit: Number(companyDetails.minOrderLimit || 0),
@@ -85,15 +117,21 @@ export default function SettingsPage() {
                     enableRazorpay: !!companyDetails.enableRazorpay,
                     enablePhonepe: !!companyDetails.enablePhonepe,
                     enableHdfc: !!companyDetails.enableHdfc
+                },
+                deliveryChargeSettings: {
+                    firstKgCharge: Number(companyDetails.firstKgCharge ?? 100),
+                    additionalKgCharge: Number(companyDetails.additionalKgCharge ?? 70),
+                    volumeMultiplier: Number(companyDetails.volumeMultiplier ?? 1.2),
+                    volumetricDivisor: Number(companyDetails.volumetricDivisor ?? 5000)
                 }
             };
             const res = await fetch(
-                (process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:5000/api/v1") + "/policy/company-details",
+                (process.env.NEXT_PUBLIC_BACKEND_URL || "http://localhost:8000/api/v1") + "/policy/company-details",
                 {
                     method: "POST",
                     headers: {
                         "Content-Type": "application/json",
-                        Authorization: `Bearer ${token}`
+                        ...(token ? { Authorization: `Bearer ${token}` } : {})
                     },
                     body: JSON.stringify(payload)
                 }
@@ -104,7 +142,8 @@ export default function SettingsPage() {
                 if (data.success) {
                     toast.success("Settings saved successfully!");
                     if (data.data) {
-                        setCompanyDetails({
+                        setCompanyDetails(prev => ({
+                            ...prev,
                             phoneNo: data.data.phoneNo || "",
                             whatsappNo: data.data.whatsappNo || "",
                             email: data.data.email || "",
@@ -118,7 +157,21 @@ export default function SettingsPage() {
                             logoImage: data.data.logoImage || "",
                             minOrderLimit: data.data.minOrderLimit !== undefined ? String(data.data.minOrderLimit) : "0",
                             minQuotationLimit: data.data.minQuotationLimit !== undefined ? String(data.data.minQuotationLimit) : "0",
-                        });
+                            enableRazorpay: data.data.paymentGatewaySettings?.enableRazorpay !== undefined ? data.data.paymentGatewaySettings.enableRazorpay : prev.enableRazorpay,
+                            enablePhonepe: data.data.paymentGatewaySettings?.enablePhonepe !== undefined ? data.data.paymentGatewaySettings.enablePhonepe : prev.enablePhonepe,
+                            enableHdfc: data.data.paymentGatewaySettings?.enableHdfc !== undefined ? data.data.paymentGatewaySettings.enableHdfc : prev.enableHdfc,
+                            firstKgCharge: data.data.deliveryChargeSettings?.firstKgCharge !== undefined ? data.data.deliveryChargeSettings.firstKgCharge : prev.firstKgCharge,
+                            additionalKgCharge: data.data.deliveryChargeSettings?.additionalKgCharge !== undefined ? data.data.deliveryChargeSettings.additionalKgCharge : prev.additionalKgCharge,
+                            volumeMultiplier: data.data.deliveryChargeSettings?.volumeMultiplier !== undefined ? data.data.deliveryChargeSettings.volumeMultiplier : prev.volumeMultiplier,
+                            volumetricDivisor: data.data.deliveryChargeSettings?.volumetricDivisor !== undefined ? data.data.deliveryChargeSettings.volumetricDivisor : prev.volumetricDivisor,
+                        }));
+
+                        // Trigger smart migration modal if scope returned
+                        if (data.data.migrationScope) {
+                            setPreviousSettings(data.data.previousSettings || prevSettings);
+                            setMigrationScope(data.data.migrationScope);
+                            setIsMigrationOpen(true);
+                        }
                     }
                 } else {
                     toast.error(data.message || "Failed to save settings");
@@ -300,9 +353,7 @@ export default function SettingsPage() {
 
                         <label className="flex items-center justify-between p-4 border border-bdr2 rounded-xl bg-back1 cursor-pointer hover:border-slate-300 transition-all">
                             <div className="flex items-center gap-3">
-                                <div className="w-8 h-8 rounded-lg bg-blue-50 border border-blue-200 flex items-center justify-center font-bold text-[10px] text-blue-700">
-                                    HDFC
-                                </div>
+                                <img src="/hdfc-icon.png" alt="HDFC SmartGateway" className="w-8 h-8 object-contain" />
                                 <div>
                                     <p className="font-semibold text-sm text-slate-800">HDFC SmartGateway</p>
                                     <p className="text-xs text-slate-400">Cards, UPI, NetBanking via HDFC</p>
@@ -352,6 +403,83 @@ export default function SettingsPage() {
                     </div>
                 </div>
 
+                {/* Delivery Charge & Volumetric Settings Section */}
+                <div className="bg-back2 p-6 rounded-xl border border-bdr2 space-y-5">
+                    <div className="border-b border-bdr2 pb-3 flex items-center justify-between">
+                        <div>
+                            <h2 className="text-lg font-bold text-slate-800">
+                                Delivery Charge & Volumetric Settings
+                            </h2>
+                            <p className="text-xs text-slate-400">Configure volumetric multiplier, weight divisor, and base delivery shipping rates</p>
+                        </div>
+                        <span className="text-xs font-semibold px-2.5 py-1 rounded-md bg-indigo-50 text-indigo-700 border border-indigo-200">
+                            Auto-Migrating
+                        </span>
+                    </div>
+
+                    {/* Formula Summary Card */}
+                    <div className="p-3.5 bg-back1 rounded-lg border border-bdr2 text-xs text-slate-600 space-y-1">
+                        <p className="font-semibold text-slate-700">Calculation Formula:</p>
+                        <p>• <span className="font-mono text-indigo-600 font-semibold">Volume (cm³)</span> = Length × Breadth × Height × {companyDetails.volumeMultiplier || 1.2}</p>
+                        <p>• <span className="font-mono text-indigo-600 font-semibold">Volumetric Weight (kg)</span> = Volume / {companyDetails.volumetricDivisor || 5000}</p>
+                        <p>• <span className="font-mono text-indigo-600 font-semibold">Base Charge (₹)</span> = ₹{companyDetails.firstKgCharge || 100} (1st kg) + ceil(Weight - 1) × ₹{companyDetails.additionalKgCharge || 70} (additional kg)</p>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
+                        <div>
+                            <label className="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">First Kg Charge (₹)</label>
+                            <input
+                                type="number"
+                                min="0"
+                                step="any"
+                                className="w-full bg-back1 border border-bdr2 rounded-lg px-3 py-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all duration-200"
+                                value={companyDetails.firstKgCharge ?? 100}
+                                onChange={(e) => setCompanyDetails(prev => ({ ...prev, firstKgCharge: e.target.value }))}
+                            />
+                            <p className="text-[10px] text-slate-400 mt-1">Base shipping charge applied for the first 1 kg</p>
+                        </div>
+                        <div>
+                            <label className="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Additional Kg Charge (₹)</label>
+                            <input
+                                type="number"
+                                min="0"
+                                step="any"
+                                className="w-full bg-back1 border border-bdr2 rounded-lg px-3 py-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all duration-200"
+                                value={companyDetails.additionalKgCharge ?? 70}
+                                onChange={(e) => setCompanyDetails(prev => ({ ...prev, additionalKgCharge: e.target.value }))}
+                            />
+                            <p className="text-[10px] text-slate-400 mt-1">Rate charged per each additional kg after 1st kg</p>
+                        </div>
+                        <div>
+                            <label className="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Volume Multiplier</label>
+                            <input
+                                type="number"
+                                min="0.1"
+                                step="any"
+                                className="w-full bg-back1 border border-bdr2 rounded-lg px-3 py-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all duration-200"
+                                value={companyDetails.volumeMultiplier ?? 1.2}
+                                onChange={(e) => setCompanyDetails(prev => ({ ...prev, volumeMultiplier: e.target.value }))}
+                            />
+                            <p className="text-[10px] text-slate-400 mt-1">Packaging allowance factor (default 1.2)</p>
+                        </div>
+                        <div>
+                            <label className="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Volumetric Divisor</label>
+                            <input
+                                type="number"
+                                min="1"
+                                step="any"
+                                className="w-full bg-back1 border border-bdr2 rounded-lg px-3 py-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all duration-200"
+                                value={companyDetails.volumetricDivisor ?? 5000}
+                                onChange={(e) => setCompanyDetails(prev => ({ ...prev, volumetricDivisor: e.target.value }))}
+                            />
+                            <p className="text-[10px] text-slate-400 mt-1">Standard logistics divisor (default 5000)</p>
+                        </div>
+                    </div>
+                    <p className="text-[11px] text-amber-700 bg-amber-50 border border-amber-200 p-2.5 rounded-lg">
+                        ⚡ <strong>Smart Migration:</strong> Modifying these settings will automatically recalculate volumetric weights and base delivery charges across existing products in batches with real-time progress.
+                    </p>
+                </div>
+
                 {/* Save Button */}
                 <div className="flex justify-end pt-2">
                     <LoaderButton
@@ -363,6 +491,26 @@ export default function SettingsPage() {
                     </LoaderButton>
                 </div>
             </form>
+
+            {/* Smart Product Migration Dialog */}
+            <MigrationProgressDialog
+                isOpen={isMigrationOpen}
+                onClose={() => setIsMigrationOpen(false)}
+                scope={migrationScope}
+                previousSettings={previousSettings}
+                onRollback={(rolledBack) => {
+                    setCompanyDetails(curr => ({
+                        ...curr,
+                        firstKgCharge: rolledBack.firstKgCharge,
+                        additionalKgCharge: rolledBack.additionalKgCharge,
+                        volumeMultiplier: rolledBack.volumeMultiplier,
+                        volumetricDivisor: rolledBack.volumetricDivisor
+                    }));
+                }}
+                onComplete={() => {
+                    // Optional callback when done
+                }}
+            />
         </div>
     );
 }

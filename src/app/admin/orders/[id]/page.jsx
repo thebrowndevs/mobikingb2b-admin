@@ -124,6 +124,27 @@ function page() {
     });
     const paymentsList = paymentsRes?.data || [];
 
+    // Fetch Gateway Settings (Policy Limits)
+    const { data: limitsRes } = useQuery({
+        queryKey: ["policyLimits"],
+        queryFn: () => api.get("/policy/limits").then(res => res.data),
+    });
+
+    const enableRazorpay = limitsRes?.data?.enableRazorpay ?? true;
+    const enablePhonepe = limitsRes?.data?.enablePhonepe ?? true;
+    const enableHdfc = limitsRes?.data?.enableHdfc ?? false;
+
+    React.useEffect(() => {
+        if (limitsRes?.data) {
+            const rz = limitsRes.data.enableRazorpay ?? true;
+            const pp = limitsRes.data.enablePhonepe ?? true;
+            const hd = limitsRes.data.enableHdfc ?? false;
+            if (rz) setSelectedGateway("razorpay");
+            else if (pp) setSelectedGateway("phonepe");
+            else if (hd) setSelectedGateway("hdfc");
+        }
+    }, [limitsRes]);
+
     // Mutations
     const manualShipMutation = useMutation({
         mutationFn: (data) => api.post("/orders/manual-ship", data).then(res => res.data),
@@ -625,9 +646,35 @@ function page() {
                                         <SelectValue placeholder="Select Gateway" />
                                     </SelectTrigger>
                                     <SelectContent>
-                                        <SelectItem value="razorpay">Razorpay</SelectItem>
-                                        <SelectItem value="phonepe">PhonePe</SelectItem>
-                                        <SelectItem value="hdfc">HDFC SmartGateway</SelectItem>
+                                        {enableRazorpay && (
+                                            <SelectItem value="razorpay">
+                                                <div className="flex items-center gap-2">
+                                                    <img src="/razorpay-icon.png" alt="Razorpay" className="w-4 h-4 object-contain" />
+                                                    <span>Razorpay</span>
+                                                </div>
+                                            </SelectItem>
+                                        )}
+                                        {enablePhonepe && (
+                                            <SelectItem value="phonepe">
+                                                <div className="flex items-center gap-2">
+                                                    <img src="/phonepe-icon.webp" alt="PhonePe" className="w-4 h-4 object-contain" />
+                                                    <span>PhonePe</span>
+                                                </div>
+                                            </SelectItem>
+                                        )}
+                                        {enableHdfc && (
+                                            <SelectItem value="hdfc">
+                                                <div className="flex items-center gap-2">
+                                                    <img src="/hdfc-icon.png" alt="HDFC" className="w-4 h-4 object-contain" />
+                                                    <span>HDFC SmartGateway</span>
+                                                </div>
+                                            </SelectItem>
+                                        )}
+                                        {!enableRazorpay && !enablePhonepe && !enableHdfc && (
+                                            <div className="p-2.5 text-xs text-rose-500 font-medium">
+                                                All payment gateways are currently disabled in Settings.
+                                            </div>
+                                        )}
                                     </SelectContent>
                                 </Select>
                             </div>
@@ -637,8 +684,9 @@ function page() {
                                 Cancel
                             </Button>
                             <LoaderButton
+                                disabled={!enableRazorpay && !enablePhonepe && !enableHdfc}
                                 onClick={() => generateLinkMutation.mutate({ paymentId: generateLinkPaymentId, gateway: selectedGateway })}
-                                className="bg-slate-900 hover:bg-slate-800 text-white font-semibold"
+                                className="bg-slate-900 hover:bg-slate-800 text-white font-semibold disabled:opacity-50"
                                 loading={generateLinkMutation.isPending}
                             >
                                 Generate
