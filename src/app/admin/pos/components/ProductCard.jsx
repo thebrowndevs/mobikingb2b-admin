@@ -78,7 +78,8 @@ function ProductCard({ product, onAddItem, setAddedProducts, cartItems = [] }) {
             price: price,
             discountPercent: 0,
             isScratchy: isScratchy,
-            maxStock: matchedOpt ? matchedOpt.qty : 0
+            maxStock: matchedOpt ? matchedOpt.qty : 0,
+            dimensions: product.dimensions
         });
         setAddedProducts(prev => [...prev, product])
         setSelectedVariant('');

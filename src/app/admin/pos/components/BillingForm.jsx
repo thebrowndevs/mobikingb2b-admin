@@ -14,6 +14,11 @@ export default function BillingForm({
     control,
     watch,
     setValue,
+    totalVolumetricWeight = 0,
+    suggestedDeliveryCharge = 0,
+    isDeliveryManuallyOverridden = false,
+    onResetDeliveryCharge,
+    onManualDeliveryChange,
     isGstVerified,
     gstVerifying,
     setVerificationStatus,
@@ -455,17 +460,41 @@ export default function BillingForm({
                                 control={control}
                                 name="deliveryCharge"
                                 render={({ field }) => (
-                                    <FormItem className="flex items-center justify-between gap-4">
-                                        <FormLabel className="text-slate-500 font-semibold text-xs">Delivery Charge (₹)</FormLabel>
-                                        <FormControl>
-                                            <Input
-                                                type="number"
-                                                min={0}
-                                                {...field}
-                                                onChange={(e) => field.onChange(parseFloat(e.target.value) || 0)}
-                                                className="w-24 text-right font-semibold h-7 border-slate-200 rounded-md text-xs bg-white"
-                                            />
-                                        </FormControl>
+                                    <FormItem className="space-y-1">
+                                        <div className="flex items-center justify-between gap-4">
+                                            <div>
+                                                <FormLabel className="text-slate-500 font-semibold text-xs block">Delivery Charge (₹)</FormLabel>
+                                                {totalVolumetricWeight > 0 && (
+                                                    <span className="text-[10px] text-slate-400 font-normal">
+                                                        Volumetric Wt: {totalVolumetricWeight} kg
+                                                    </span>
+                                                )}
+                                            </div>
+                                            <div className="flex items-center gap-1.5">
+                                                {isDeliveryManuallyOverridden && (
+                                                    <button
+                                                        type="button"
+                                                        onClick={onResetDeliveryCharge}
+                                                        title={`Reset to auto calculated: ₹${suggestedDeliveryCharge}`}
+                                                        className="text-[10px] text-blue-600 hover:text-blue-800 font-semibold underline px-1"
+                                                    >
+                                                        Auto
+                                                    </button>
+                                                )}
+                                                <FormControl>
+                                                    <Input
+                                                        type="number"
+                                                        min={0}
+                                                        {...field}
+                                                        onChange={(e) => {
+                                                            field.onChange(parseFloat(e.target.value) || 0)
+                                                            if (onManualDeliveryChange) onManualDeliveryChange(true)
+                                                        }}
+                                                        className="w-24 text-right font-semibold h-7 border-slate-200 rounded-md text-xs bg-white"
+                                                    />
+                                                </FormControl>
+                                            </div>
+                                        </div>
                                     </FormItem>
                                 )}
                             />

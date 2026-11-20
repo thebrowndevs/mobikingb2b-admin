@@ -1192,7 +1192,14 @@ export default function QuotationDetailsPage() {
                                     )}
                                 </div>
                                 <div className="flex justify-between items-center text-slate-500">
-                                    <span>Delivery Charge:</span>
+                                    <span>
+                                        Delivery Charge:
+                                        {quotation?.totalVolumetricWeight > 0 && (
+                                            <span className="text-[10px] text-slate-400 font-normal ml-1">
+                                                ({quotation.totalVolumetricWeight} kg)
+                                            </span>
+                                        )}
+                                    </span>
                                     {isEditingItems ? (
                                         <span className="font-bold text-slate-700">₹{totals.deliveryCharge?.toLocaleString() || '0'}</span>
                                     ) : (

@@ -130,7 +130,14 @@ export function QuotationViewDialog({ quotation, children }) {
                             </div>
                         )}
                         <div className="flex justify-between text-slate-500 font-semibold">
-                            <span>Delivery Charge:</span>
+                            <span>
+                                Delivery Charge:
+                                {quotation?.totalVolumetricWeight > 0 && (
+                                    <span className="text-[10px] text-slate-400 font-normal ml-1">
+                                        ({quotation.totalVolumetricWeight} kg)
+                                    </span>
+                                )}
+                            </span>
                             <span>₹{quotation?.deliveryCharge?.toLocaleString()}</span>
                         </div>
                         <div className="flex justify-between text-slate-900 font-bold text-sm pt-1 border-t">

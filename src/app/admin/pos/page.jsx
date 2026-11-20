@@ -79,6 +79,17 @@ function Page() {
     const [verificationStatus, setVerificationStatus] = useState("")
     const [billingSameAsRegistered, setBillingSameAsRegistered] = useState(true)
 
+    // Volumetric Delivery Settings & Calculation
+    const [deliverySettings, setDeliverySettings] = useState({
+        firstKgCharge: 100,
+        additionalKgCharge: 60,
+        volumeMultiplier: 1.2,
+        volumetricDivisor: 5000
+    })
+    const [totalVolumetricWeight, setTotalVolumetricWeight] = useState(0)
+    const [suggestedDeliveryCharge, setSuggestedDeliveryCharge] = useState(0)
+    const [isDeliveryManuallyOverridden, setIsDeliveryManuallyOverridden] = useState(false)
+
     // Address override states
     const [billAddress, setBillAddress] = useState("")
     const [billAddress2, setBillAddress2] = useState("")
@@ -86,6 +97,21 @@ function Page() {
     const [billState, setBillState] = useState("")
     const [billPincode, setBillPincode] = useState("")
     const [billCountry, setBillCountry] = useState("India")
+
+    // Fetch delivery settings on mount
+    useEffect(() => {
+        const fetchLimits = async () => {
+            try {
+                const res = await api.get("/policy/limits")
+                if (res?.data?.data?.deliveryChargeSettings) {
+                    setDeliverySettings(res.data.data.deliveryChargeSettings)
+                }
+            } catch (err) {
+                console.error("Error fetching delivery charge settings for POS:", err)
+            }
+        }
+        fetchLimits()
+    }, [])
 
     // Cache products from paginated queries
     useEffect(() => {
@@ -143,23 +169,32 @@ function Page() {
         clearErrors('gst')
     }, [gst, clearErrors])
 
-    // Slab pricing syncer triggered deeply by serializing items
+    // Deeply serialize items so any change to quantity, price, discount, or items array triggers effects
     const itemsSerialized = JSON.stringify(
-        items?.map(it => ({ productId: it.productId, quantity: it.quantity }))
+        (items || []).map(it => ({
+            productId: String(it.productId?._id || it.productId || ""),
+            variantName: it.variantName,
+            quantity: Number(it.quantity || 0),
+            price: Number(it.price || 0),
+            discount: Number(it.discount || 0),
+            discountPercent: Number(it.discountPercent || 0)
+        }))
     )
 
     useEffect(() => {
         const productQuantities = {}
-        items.forEach((item) => {
-            if (!item.productId) return
-            productQuantities[item.productId] = (productQuantities[item.productId] || 0) + (item.quantity || 0)
+        ;(items || []).forEach((item) => {
+            const pId = String(item.productId?._id || item.productId || "")
+            if (!pId) return
+            productQuantities[pId] = (productQuantities[pId] || 0) + (Number(item.quantity) || 0)
         })
 
-        items.forEach((item, idx) => {
-            if (!item.productId) return
-            const selectedProduct = addedProducts.find(p => p._id === item.productId)
+        ;(items || []).forEach((item, idx) => {
+            const pId = String(item.productId?._id || item.productId || "")
+            if (!pId) return
+            const selectedProduct = addedProducts.find(p => String(p._id) === pId) || allProducts.find(p => String(p._id) === pId)
             if (selectedProduct) {
-                const totalQty = productQuantities[item.productId]
+                const totalQty = productQuantities[pId]
                 const resolvedSlabPrice = getSlabPrice(selectedProduct, totalQty)
 
                 const lastSlabPrice = form.getValues(`items.${idx}._lastSlabPrice`)
@@ -169,28 +204,84 @@ function Page() {
                 }
             }
         })
-    }, [itemsSerialized, addedProducts, setValue, items])
+    }, [itemsSerialized, addedProducts, allProducts, setValue, items])
 
-    // Update totals
+    // Update totals and calculate product-grouped volumetric delivery charge
     useEffect(() => {
-        const subtotal = items.reduce((a, item) => {
+        const subtotal = (items || []).reduce((a, item) => {
             const unitPrice = Number(item.price || 0)
             const qty = Number(item.quantity || 0)
-            const itemDiscPercent = Number(item.discountPercent || 0)
             const itemDiscFlat = Number(item.discount || 0)
 
             // Calculate item subtotal
-            const baseSum = unitPrice * qty
             const rowTotal = Math.max(0, unitPrice - itemDiscFlat) * qty;
 
             return a + rowTotal
         }, 0)
 
-        const total = Math.max(0, subtotal - Number(discount || 0)) + Number(deliveryCharge || 0)
+        // Calculate Volumetric Weight grouped by productId
+        let totalWeight = 0
+        const productWeightMap = new Map()
+
+        ;(items || []).forEach((item) => {
+            const pId = String(item.productId?._id || item.productId || "")
+            if (!pId) return
+            const prod = addedProducts.find(p => String(p._id) === pId) || allProducts.find(p => String(p._id) === pId)
+            const dims = item.dimensions || prod?.dimensions
+            const qty = Number(item.quantity) || 1
+            let unitWeight = 0
+            if (dims) {
+                const l = Math.max(0, Number(dims.length) || 0)
+                const b = Math.max(0, Number(dims.breadth) || 0)
+                const h = Math.max(0, Number(dims.height) || 0)
+                const mult = Number(deliverySettings?.volumeMultiplier) || 1.2
+                const div = Number(deliverySettings?.volumetricDivisor) || 5000
+                const unitVol = l * b * h * mult
+                unitWeight = div > 0 ? (unitVol / div) : 0
+            }
+            const itemTotalWeight = unitWeight * qty
+            totalWeight += itemTotalWeight
+            productWeightMap.set(pId, (productWeightMap.get(pId) || 0) + itemTotalWeight)
+        })
+
+        let calculatedDelivery = 0
+        const firstKg = Number(deliverySettings?.firstKgCharge) || 100
+        const addKg = Number(deliverySettings?.additionalKgCharge) || 60
+
+        for (const [pId, pWeight] of productWeightMap.entries()) {
+            if (pWeight > 0) {
+                if (pWeight <= 1.0) {
+                    calculatedDelivery += firstKg
+                } else {
+                    const addUnits = Math.ceil(pWeight - 1.0)
+                    calculatedDelivery += firstKg + (addUnits * addKg)
+                }
+            }
+        }
+        calculatedDelivery = Math.round(calculatedDelivery)
+
+        const finalVolWeight = parseFloat(totalWeight.toFixed(3))
+        setTotalVolumetricWeight(finalVolWeight)
+        setSuggestedDeliveryCharge(calculatedDelivery)
+
+        if (!items || items.length === 0) {
+            setIsDeliveryManuallyOverridden(false)
+            if (form.getValues("deliveryCharge") !== 0) setValue("deliveryCharge", 0)
+        } else if (!isDeliveryManuallyOverridden) {
+            // Auto update delivery charge when quantity or items change
+            if (form.getValues("deliveryCharge") !== calculatedDelivery) {
+                setValue("deliveryCharge", calculatedDelivery)
+            }
+        }
+
+        const currentDelCharge = isDeliveryManuallyOverridden
+            ? (Number(form.getValues("deliveryCharge")) || 0)
+            : calculatedDelivery
+        const total = Math.max(0, subtotal - Number(discount || 0)) + Number(currentDelCharge || 0)
 
         if (form.getValues("subtotal") !== subtotal) setValue("subtotal", subtotal)
         if (form.getValues("orderAmount") !== total) setValue("orderAmount", total)
-    }, [items, discount, deliveryCharge, setValue])
+    }, [itemsSerialized, discount, deliverySettings, addedProducts, allProducts, isDeliveryManuallyOverridden, setValue])
 
     // Auto-fetch Customer info on 10 digits
     useEffect(() => {
@@ -352,6 +443,8 @@ function Page() {
                 items: finalItems,
                 discount: finalGlobalFlat,
                 discountPercent: finalGlobalPercent,
+                deliveryCharge: Number(values.deliveryCharge || 0),
+                totalVolumetricWeight: totalVolumetricWeight,
                 subtotal: calculatedSubtotal,
                 address: billingSameAsRegistered ? values.address : billAddress,
                 address2: billingSameAsRegistered ? values.address2 : billAddress2,
@@ -448,6 +541,14 @@ function Page() {
                         control={control}
                         watch={watch}
                         setValue={setValue}
+                        totalVolumetricWeight={totalVolumetricWeight}
+                        suggestedDeliveryCharge={suggestedDeliveryCharge}
+                        isDeliveryManuallyOverridden={isDeliveryManuallyOverridden}
+                        onResetDeliveryCharge={() => {
+                            setIsDeliveryManuallyOverridden(false)
+                            setValue('deliveryCharge', suggestedDeliveryCharge)
+                        }}
+                        onManualDeliveryChange={() => setIsDeliveryManuallyOverridden(true)}
                         isGstVerified={isGstVerified}
                         gstVerifying={gstVerifying}
                         setVerificationStatus={setVerificationStatus}
