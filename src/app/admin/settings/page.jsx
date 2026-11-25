@@ -40,6 +40,7 @@ export default function SettingsPage() {
         logoImage: "",
         minOrderLimit: "",
         minQuotationLimit: "",
+        minQuotationQty: "",
         enableRazorpay: true,
         enablePhonepe: true,
         enableHdfc: false,
@@ -81,6 +82,7 @@ export default function SettingsPage() {
                         logoImage: data.data.logoImage || "",
                         minOrderLimit: data.data.minOrderLimit !== undefined ? String(data.data.minOrderLimit) : "0",
                         minQuotationLimit: data.data.minQuotationLimit !== undefined ? String(data.data.minQuotationLimit) : "0",
+                        minQuotationQty: data.data.minQuotationQty !== undefined ? String(data.data.minQuotationQty) : "0",
                         enableRazorpay: data.data.paymentGatewaySettings?.enableRazorpay !== undefined ? data.data.paymentGatewaySettings.enableRazorpay : true,
                         enablePhonepe: data.data.paymentGatewaySettings?.enablePhonepe !== undefined ? data.data.paymentGatewaySettings.enablePhonepe : true,
                         enableHdfc: data.data.paymentGatewaySettings?.enableHdfc !== undefined ? data.data.paymentGatewaySettings.enableHdfc : false,
@@ -113,6 +115,7 @@ export default function SettingsPage() {
                 ...companyDetails,
                 minOrderLimit: Number(companyDetails.minOrderLimit || 0),
                 minQuotationLimit: Number(companyDetails.minQuotationLimit || 0),
+                minQuotationQty: Number(companyDetails.minQuotationQty || 0),
                 paymentGatewaySettings: {
                     enableRazorpay: !!companyDetails.enableRazorpay,
                     enablePhonepe: !!companyDetails.enablePhonepe,
@@ -157,6 +160,7 @@ export default function SettingsPage() {
                             logoImage: data.data.logoImage || "",
                             minOrderLimit: data.data.minOrderLimit !== undefined ? String(data.data.minOrderLimit) : "0",
                             minQuotationLimit: data.data.minQuotationLimit !== undefined ? String(data.data.minQuotationLimit) : "0",
+                            minQuotationQty: data.data.minQuotationQty !== undefined ? String(data.data.minQuotationQty) : "0",
                             enableRazorpay: data.data.paymentGatewaySettings?.enableRazorpay !== undefined ? data.data.paymentGatewaySettings.enableRazorpay : prev.enableRazorpay,
                             enablePhonepe: data.data.paymentGatewaySettings?.enablePhonepe !== undefined ? data.data.paymentGatewaySettings.enablePhonepe : prev.enablePhonepe,
                             enableHdfc: data.data.paymentGatewaySettings?.enableHdfc !== undefined ? data.data.paymentGatewaySettings.enableHdfc : prev.enableHdfc,
@@ -377,7 +381,7 @@ export default function SettingsPage() {
                         </h2>
                         <p className="text-xs text-slate-400">Configure minimum checkout thresholds for Order Requests and Buy Now paths</p>
                     </div>
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                         <div>
                             <label className="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Minimum Order Amount (Buy Now)</label>
                             <input
@@ -398,7 +402,18 @@ export default function SettingsPage() {
                                 value={companyDetails.minQuotationLimit || ""}
                                 onChange={(e) => setCompanyDetails(prev => ({ ...prev, minQuotationLimit: e.target.value }))}
                             />
-                            <p className="text-[10px] text-slate-400 mt-1">Minimum cart subtotal required to submit an Order Request</p>
+                            <p className="text-[10px] text-slate-400 mt-1">Minimum cart subtotal required to submit an Order Request (OR with units)</p>
+                        </div>
+                        <div>
+                            <label className="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Minimum Quotation Units (Order Request)</label>
+                            <input
+                                type="number"
+                                min="0"
+                                className="w-full bg-back1 border border-bdr2 rounded-lg px-3 py-2 text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all duration-200"
+                                value={companyDetails.minQuotationQty || ""}
+                                onChange={(e) => setCompanyDetails(prev => ({ ...prev, minQuotationQty: e.target.value }))}
+                            />
+                            <p className="text-[10px] text-slate-400 mt-1">Minimum total units across all cart items required to submit an Order Request (OR with amount)</p>
                         </div>
                     </div>
                 </div>

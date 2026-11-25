@@ -45,6 +45,9 @@ export default function PricingSlabsSection({ form }) {
               quantity: Number(lastQty) + 10,
               price: lastPrice ? Math.max(0, Number(lastPrice) - 5) : "",
             });
+            if (currentSlabs.length >= 1) {
+              form.setValue("sellingPrice.type", "variable");
+            }
           }}
           className="h-8 text-xs bg-back2 border-bdr2 text-slate-700 shadow-none gap-1 font-semibold"
         >
