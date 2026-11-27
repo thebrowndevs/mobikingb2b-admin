@@ -28,6 +28,7 @@ import NotAuthorizedPage from "@/components/notAuthorized"
 import PCard from "@/components/custom/PCard"
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover"
 import { Calendar } from "@/components/ui/calendar"
+import toast from "react-hot-toast"
 
 const reportSchema = z.object({
     model: z.enum(["Order", "Quotation"]),
@@ -235,8 +236,17 @@ export default function OrdersQuotationsReportPage() {
         const res = await reportMutation.mutateAsync(values)
         let data = res?.data?.data || []
 
+        if (!data.length) {
+            toast.error("No records found for the selected filters.")
+            return
+        }
+
         if (isGSTMode) {
             data = transformOrderForGST(data)
+            if (!data.length) {
+                toast.error("No GST orders found for the selected filters.")
+                return
+            }
             exportToExcel(GST_EXPORT_COLUMNS, data, "GST-Sales-Report.xlsx")
             setIsGSTMode(false)
             return
@@ -409,6 +419,7 @@ export default function OrdersQuotationsReportPage() {
                                                 </div>
                                             ))}
                                         </div>
+                                        <FormMessage />
                                     </FormItem>
                                 )}
                             />

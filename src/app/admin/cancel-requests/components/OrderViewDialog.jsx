@@ -20,6 +20,8 @@ import {
     TableCell,
 } from '@/components/ui/table'
 import { format } from 'date-fns'
+import { useQuery } from '@tanstack/react-query'
+import api from '@/lib/api'
 import { useOrders } from '@/hooks/useOrders'
 import CancelDialog from './CancelDialog'
 import CancelRejectDialog from './CancelRejectDialog'
@@ -52,10 +54,32 @@ export function OrderViewDialog({ order, children, canEditCancel }) {
         const d = new Date(dateVal);
         return isNaN(d.getTime()) ? '-' : format(d, fmt);
     }
+    const [dialogOpen, setDialogOpen] = useState(false)
     const [rejectDialog, setRejectDialog] = useState(false)
     const [rejectCancelDialog, setRejectCancelDialog] = useState(false)
     const [refundDialogOpen, setRefundDialogOpen] = useState(false)
     const { permissions: { canProcessRefund } = {}, onlyAdmin } = useOrders()
+
+    const { data: paymentsRes } = useQuery({
+        queryKey: ["order-payments", order?._id],
+        queryFn: () => api.get(`/orders/payments/list/${order._id}`).then(res => res.data),
+        enabled: Boolean(dialogOpen && order?._id),
+    })
+
+    const paidPayments = (paymentsRes?.data || []).filter(p => p.status === "Paid")
+    const totalPaidAmount = paidPayments.length > 0
+        ? paidPayments.reduce((s, p) => s + Number(p.amount || 0), 0)
+        : Number(order?.amountPaid || 0)
+    const totalRefundedAmount = paidPayments.length > 0
+        ? paidPayments.reduce((s, p) => s + Number(p.refundAmount || 0), 0)
+        : Number(order?.refundAmount || 0)
+    const remainingRefundableAmount = Math.max(0, parseFloat((totalPaidAmount - totalRefundedAmount).toFixed(2)))
+    const hasUnrefundedPayments = paidPayments.length > 0
+        ? paidPayments.some(p => (Number(p.amount || 0) - Number(p.refundAmount || 0)) > 0)
+        : Boolean((order?.amountPaid > 0 || order?.paymentStatus === "Paid" || order?.razorpayOrderId || order?.phonepeOrderId || order?.hdfcOrderId) && Number(order?.refundAmount || 0) < Number(order?.amountPaid || order?.orderAmount || 0))
+    const derivedRefundStatus = totalRefundedAmount > 0
+        ? (remainingRefundableAmount <= 0 ? 'Success' : 'Partial')
+        : order?.refundStatus
 
     // console.log(order)
 
@@ -66,7 +90,7 @@ export function OrderViewDialog({ order, children, canEditCancel }) {
 
     return (
         <>
-            <Dialog>
+            <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
                 <DialogTrigger asChild>
                     {children}
                 </DialogTrigger>
@@ -140,34 +164,64 @@ export function OrderViewDialog({ order, children, canEditCancel }) {
                     </section>
 
                     {/* Payment & Refund Details */}
-                    {(order?.razorpayOrderId || order?.phonepeOrderId || order?.refundStatus) && (
+                    {(paidPayments.length > 0 || order?.razorpayOrderId || order?.phonepeOrderId || order?.hdfcOrderId || derivedRefundStatus) && (
                         <section className="grid grid-cols-1 sm:grid-cols-2 gap-4 my-2 border-t pt-3 text-sm">
-                            <div>
+                            <div className="space-y-2">
                                 <Badge variant={'secondary'} className={'mb-1'}>Payment Details</Badge>
-                                {order?.razorpayOrderId && (
+                                {paidPayments.length > 0 ? (
+                                    <div className="space-y-2">
+                                        {paidPayments.map((p) => {
+                                            const pRef = Number(p.refundAmount || 0)
+                                            const pRem = Math.max(0, parseFloat((Number(p.amount || 0) - pRef).toFixed(2)))
+                                            const gwLabel = p.method === "Online" ? (p.gateway || "Online").toUpperCase() : (p.method || "Manual")
+                                            const txn = p.razorpayPaymentId || p.phonepeOrderId || p.hdfcOrderId || p.paymentId || p.transactionId
+                                            return (
+                                                <div key={p._id} className="p-2 rounded border border-slate-200 bg-slate-50/70 text-xs space-y-0.5">
+                                                    <div className="flex items-center justify-between">
+                                                        <span className="font-bold text-slate-800">{gwLabel}</span>
+                                                        <span className="font-bold text-emerald-700">₹{Number(p.amount || 0).toFixed(2)}</span>
+                                                    </div>
+                                                    {txn && <p className="text-[11px] font-mono text-slate-500 truncate" title={txn}>ID: {txn}</p>}
+                                                    {pRef > 0 && (
+                                                        <p className="text-[11px] font-semibold text-rose-600">
+                                                            Refunded: ₹{pRef.toFixed(2)} {pRem > 0 ? `• Remaining: ₹${pRem.toFixed(2)}` : '• Fully Refunded'}
+                                                        </p>
+                                                    )}
+                                                </div>
+                                            )
+                                        })}
+                                    </div>
+                                ) : (
                                     <>
-                                        <p><strong>Gateway:</strong> <span className="ml-1 px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-[#0052cc] text-white">Razorpay</span></p>
-                                        <p><strong>Razorpay Order ID:</strong> {safe(order?.razorpayOrderId)}</p>
-                                        <p><strong>Razorpay Payment ID:</strong> {safe(order?.razorpayPaymentId)}</p>
-                                    </>
-                                )}
-                                {order?.phonepeOrderId && (
-                                    <>
-                                        <p><strong>Gateway:</strong> <span className="ml-1 px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-[#5f259f] text-white">PhonePe</span></p>
-                                        <p><strong>PhonePe Order ID:</strong> {safe(order?.phonepeOrderId)}</p>
-                                        <p><strong>PhonePe Payment ID:</strong> {safe(order?.phonepePaymentId)}</p>
-                                        <p><strong>PhonePe UTR:</strong> {safe(order?.phonepeUtr)}</p>
-                                        <p><strong>PhonePe Payment Mode:</strong> {safe(order?.phonepePaymentMode)}</p>
+                                        {order?.razorpayOrderId && (
+                                            <>
+                                                <p><strong>Gateway:</strong> <span className="ml-1 px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-[#0052cc] text-white">Razorpay</span></p>
+                                                <p><strong>Razorpay Order ID:</strong> {safe(order?.razorpayOrderId)}</p>
+                                                <p><strong>Razorpay Payment ID:</strong> {safe(order?.razorpayPaymentId)}</p>
+                                            </>
+                                        )}
+                                        {order?.phonepeOrderId && (
+                                            <>
+                                                <p><strong>Gateway:</strong> <span className="ml-1 px-1.5 py-0.5 rounded text-[9px] font-bold uppercase bg-[#5f259f] text-white">PhonePe</span></p>
+                                                <p><strong>PhonePe Order ID:</strong> {safe(order?.phonepeOrderId)}</p>
+                                                <p><strong>PhonePe Payment ID:</strong> {safe(order?.phonepePaymentId)}</p>
+                                                <p><strong>PhonePe UTR:</strong> {safe(order?.phonepeUtr)}</p>
+                                                <p><strong>PhonePe Payment Mode:</strong> {safe(order?.phonepePaymentMode)}</p>
+                                            </>
+                                        )}
                                     </>
                                 )}
                             </div>
                             <div>
-                                {order?.refundStatus && (
+                                {derivedRefundStatus && (
                                     <>
                                         <Badge variant={'secondary'} className={'mb-1 bg-red-50 text-red-700 border border-red-200'}>Refund Details</Badge>
-                                        <p><strong>Refund Status:</strong> <span className={`ml-1 px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ${order?.refundStatus === 'Success' ? 'bg-emerald-600 text-white' : 'bg-rose-600 text-white'}`}>{order?.refundStatus}</span></p>
-                                        {order?.refundAmount > 0 && <p><strong>Refund Amount:</strong> <span className="text-red-600 font-bold font-mono">₹{order?.refundAmount?.toFixed(2)}</span></p>}
-                                        {order?.refundId && <p><strong>Refund ID:</strong> <span className="font-mono text-xs">{safe(order?.refundId)}</span></p>}
+                                        <p><strong>Refund Status:</strong> <span className={`ml-1 px-1.5 py-0.5 rounded text-[9px] font-bold uppercase ${derivedRefundStatus === 'Success' ? 'bg-emerald-600 text-white' : derivedRefundStatus === 'Partial' ? 'bg-amber-500 text-white' : 'bg-rose-600 text-white'}`}>{derivedRefundStatus}</span></p>
+                                        {totalRefundedAmount > 0 && <p><strong>Refund Amount:</strong> <span className="text-red-600 font-bold font-mono">₹{totalRefundedAmount.toFixed(2)}</span></p>}
+                                        {remainingRefundableAmount > 0 && totalRefundedAmount > 0 && (
+                                            <p><strong>Remaining Refundable:</strong> <span className="text-amber-700 font-bold font-mono">₹{remainingRefundableAmount.toFixed(2)}</span></p>
+                                        )}
+                                        {order?.refundId && <p><strong>Latest Refund ID:</strong> <span className="font-mono text-xs">{safe(order?.refundId)}</span></p>}
                                         {order?.refundedAt && <p><strong>Refunded At:</strong> {safe(safeDate(order?.refundedAt, 'dd MMM yyyy, hh:mm a'))}</p>}
                                         {order?.refundedBy && (
                                             <p><strong>Refunded By:</strong> {safe(order?.refundedBy?.name || order?.refundedBy?.email || order?.refundedBy)}</p>
@@ -303,7 +357,7 @@ export function OrderViewDialog({ order, children, canEditCancel }) {
                         }
 
                         {/* refund order */}
-                        {(canProcessRefund || onlyAdmin()) && (order?.razorpayOrderId || order?.phonepeOrderId) && order?.refundStatus !== "Success" &&
+                        {(canProcessRefund || onlyAdmin()) && hasUnrefundedPayments &&
                             (order?.status === "Cancelled" || order?.status === "Rejected" || (order?.requests && order?.requests?.length > 0 && lastRequestOf(order).status === 'Accepted')) && (
                                 <div className="flex flex-col gap-1">
                                     <p className='text-sm text-gray-500'>Refund Payment</p>

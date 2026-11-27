@@ -40,7 +40,8 @@ const reportSchema = z.object({
 })
 
 const columnOptions = [
-    "name", "email", "phoneNo", "gender", "dob", "callingCode", "address", "role", "orders",
+    "name", "email", "phoneNo", "gender", "dob", "callingCode", "address", "role",
+    "orders", "totalOrders", "successfulOrders", "cancelledOrders",
     "active", "businessActive", "businessVerified", "businessApproved",
     "gstVerified", "businessName", "businessEmail", "businessPhone",
     "gstNumber", "businessAddress", "businessStatus", "rejectionReason",
@@ -101,6 +102,9 @@ export default function CustomerReportsPage() {
             return {
                 ...user,
                 orders: user?.orders?.length || 0,
+                totalOrders: user?.totalOrders ?? 0,
+                successfulOrders: user?.successfulOrders ?? 0,
+                cancelledOrders: user?.cancelledOrders ?? 0,
                 orderCount: user?.orders?.length || 0,
                 active: user.active ? "True" : "False",
                 isPasswordChanged: user.isPasswordChanged ? "True" : "False",

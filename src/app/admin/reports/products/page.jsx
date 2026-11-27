@@ -21,6 +21,7 @@ import { Checkbox } from "@/components/ui/checkbox"
 import NotAuthorizedPage from "@/components/notAuthorized"
 import PCard from "@/components/custom/PCard"
 import { FileDown, CheckSquare, Square } from 'lucide-react'
+import toast from "react-hot-toast"
 
 const reportSchema = z.object({
     model: z.literal("Product"),
@@ -30,7 +31,7 @@ const reportSchema = z.object({
 const columnOptions = [
     "fullName", "slug", "description", "descriptionPoints", "keyInformation",
     "tags", "hsn", "active", "webVisibility", "appVisibility", "brand", "category",
-    "regularPrice", "basePrice", "sellingPrice", "discount", "moq", "gst",
+    "regularPrice", "basePrice", "sellingPrice", "purchasePrice", "discount", "moq", "gst",
     "variants", "images", "totalStock", "availableStock", "orders", "groups",
     "rating", "reviewCount", "createdAt", "updatedAt",
 ]
@@ -90,9 +91,10 @@ export default function ProductReportsPage() {
             const descriptionPoints = Array.isArray(pr.descriptionPoints) ? pr.descriptionPoints.join(" | ") : (pr.descriptionPoints || "");
             const keyInformation = Array.isArray(pr.keyInformation) ? pr.keyInformation.map(ki => `${ki.title}: ${ki.content}`).join(" | ") : "";
 
-            const row = {
+            return {
                 ...pr,
                 sellingPrice,
+                purchasePrice: pr.purchasePrice ?? "",
                 tags,
                 descriptionPoints,
                 keyInformation,
@@ -109,45 +111,68 @@ export default function ProductReportsPage() {
                 bestSeller: pr.bestSeller ? "True" : "False",
                 recommended: pr.recommended ? "True" : "False",
             }
+        })
+    }
 
-            if (pr.variants && Array.isArray(pr.variants)) {
+    const flattenProductsByVariants = (products, productColumns, includePurchasePrice) => {
+        const flattened = []
+        products.forEach(pr => {
+            if (pr.variants && Array.isArray(pr.variants) && pr.variants.length > 0) {
                 pr.variants.forEach((v, index) => {
-                    const i = index + 1
-                    const spaces = " ".repeat(index)
-                    row[`Variant ${i} Name`] = v.name || "Unknown"
-                    row[`Physical Stock${spaces}`] = v.totalStock || 0
-                    row[`Available Stock${spaces}`] = v.availableStock || 0
+                    const row = { ...pr }
+                    if (index > 0) {
+                        productColumns.forEach(col => {
+                            row[col] = ""
+                        })
+                    }
+                    row["Variant Name"] = v.name || "Unknown"
+                    row["Variant Physical Stock"] = v.totalStock ?? 0
+                    row["Variant Available Stock"] = v.availableStock ?? 0
+                    if (includePurchasePrice) {
+                        const sets = Array.isArray(v.purchaseSets) ? v.purchaseSets : []
+                        const activeSet = sets.find(s => (s.availableStock ?? 0) > 0) || sets[sets.length - 1]
+                        row["Variant Purchase Price"] = activeSet?.price ?? ""
+                    }
+                    flattened.push(row)
+                })
+            } else {
+                flattened.push({
+                    ...pr,
+                    "Variant Name": "",
+                    "Variant Physical Stock": "",
+                    "Variant Available Stock": "",
+                    ...(includePurchasePrice ? { "Variant Purchase Price": "" } : {}),
                 })
             }
-
-            return row
         })
+        return flattened
     }
 
     const onSubmit = async (values) => {
         const res = await reportMutation.mutateAsync(values)
         let data = res?.data?.data || []
 
-        let maxVariants = 0
-        data.forEach(pr => {
-            if (pr.variants && Array.isArray(pr.variants)) {
-                maxVariants = Math.max(maxVariants, pr.variants.length)
-            }
-        })
+        if (!data.length) {
+            toast.error("No products found.")
+            return
+        }
 
         data = transformProduct(data)
 
         let finalColumns = [...values.columns]
-        if (finalColumns.includes("variants")) {
-            const idx = finalColumns.indexOf("variants")
-            const dynCols = []
-            for (let i = 1; i <= maxVariants; i++) {
-                const spaces = " ".repeat(i - 1)
-                dynCols.push(`Variant ${i} Name`)
-                dynCols.push(`Physical Stock${spaces}`)
-                dynCols.push(`Available Stock${spaces}`)
+        const includeVariants = finalColumns.includes("variants")
+        const includePurchasePrice = finalColumns.includes("purchasePrice")
+
+        if (includeVariants) {
+            const productColumns = finalColumns.filter(col => col !== "variants")
+            data = flattenProductsByVariants(data, productColumns, includePurchasePrice)
+            const variantCols = ["Variant Name", "Variant Physical Stock", "Variant Available Stock"]
+            if (includePurchasePrice) {
+                variantCols.push("Variant Purchase Price")
             }
-            finalColumns.splice(idx, 1, ...dynCols)
+            finalColumns = finalColumns.flatMap(col =>
+                col === "variants" ? variantCols : col
+            )
         }
 
         exportToExcel(finalColumns, data, "Product-report.xlsx")

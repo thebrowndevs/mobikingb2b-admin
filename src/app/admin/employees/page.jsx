@@ -98,25 +98,10 @@ function page() {
         <InnerDashboardLayout>
             <div className="w-full mb-6">
                 <h1 className="text-primary font-bold text-3xl tracking-tighter">Employees</h1>
-                <p className="text-sm text-slate-500 font-medium">Manage corporate administrators, staffs, and personnel accounts</p>
+                <p className="text-sm text-slate-500 font-medium">Manage employee and staff accounts</p>
             </div>
 
-            <div className='w-full flex items-center justify-between text-primary mb-5 mt-4'>
-                <div className="w-[150px]">
-                    <Select
-                        value={roleFilter}
-                        onValueChange={(value) => setRoleFilter(value)}
-                    >
-                        <SelectTrigger className="bg-back2 border-bdr2 text-slate-700 shadow-none text-sm">
-                            <SelectValue placeholder='Role' />
-                        </SelectTrigger>
-                        <SelectContent className="bg-back2 border border-bdr2 shadow-none rounded-xl">
-                            <SelectItem value={'employee'}>Employee</SelectItem>
-                            <SelectItem value={'admin'}>Admin</SelectItem>
-                        </SelectContent>
-                    </Select>
-                </div>
-
+            <div className='w-full flex items-center justify-end text-primary mb-5 mt-4'>
                 {canAddEmployee &&
                     <Button 
                         onClick={handleAddClick}

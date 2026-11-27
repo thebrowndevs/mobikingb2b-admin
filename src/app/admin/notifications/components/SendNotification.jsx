@@ -13,7 +13,6 @@ import { useForm } from "react-hook-form"
 import { Form, FormField, FormItem, FormLabel, FormControl } from "@/components/ui/form"
 import { useState } from "react"
 import LoaderButton from "@/components/custom/LoaderButton"
-import axios from "axios"
 import { useNotifications } from "@/hooks/useNotifications"
 import toast from "react-hot-toast"
 import { uploadImage3 } from "@/lib/services/uploadImage2" // <-- changed to uploadImage3
@@ -40,14 +39,11 @@ export default function SendNotification({ open, onOpenChange }) {
         console.log("Sending Notification:", values)
         setSending(true)
         try {
-            const res = await axios.post("/api/send-notification", values)
             await createNotification.mutateAsync(values)
-            console.log(res)
             onOpenChange(false)
             reset({ title: "", message: "", image: null, redirect: "" })
         } catch (error) {
-            console.log(error)
-            toast.error("Failed to send notification")
+            console.error("Failed to create notification:", error)
         } finally {
             setSending(false)
         }

@@ -9,14 +9,13 @@ import { Trash, Search, Inbox } from "lucide-react";
 import TableSkeleton from "@/components/custom/TableSkeleton";
 import { useNotifications } from "@/hooks/useNotifications";
 import { format } from "date-fns";
-import axios from "axios";
 import toast from "react-hot-toast";
 import { Input } from "@/components/ui/input";
 import DeleteConfirmationDialog from "./DeleteConfirmationDialog ";
 
 export default function NotificationTable() {
     const [search, setSearch] = useState('');
-    const { notificationsQuery, deleteNotification, permissions: { canEdit, canDelete } } = useNotifications();
+    const { notificationsQuery, deleteNotification, resendNotification, permissions: { canEdit, canDelete } } = useNotifications();
 
     const { isLoading, error, data } = notificationsQuery;
     const notifications = data?.data || [];
@@ -52,10 +51,10 @@ export default function NotificationTable() {
     async function sendAgain(item) {
         const toastId = toast.loading('Sending Notification...');
         try {
-            await axios.post('/api/send-notification', { ...item });
-            toast.success('Notification Sent Successfully', { id: toastId });
+            await resendNotification.mutateAsync(item._id);
+            toast.dismiss(toastId);
         } catch (error) {
-            toast.error('Error in sending Notification', { id: toastId });
+            toast.dismiss(toastId);
             console.log(error);
         }
     }

@@ -84,6 +84,7 @@ export default function UserDialog({ open, onOpenChange, selectedUser, onCreate,
                 reset({
                     name: "",
                     email: "",
+                    phoneNo: "",
                     password: "",
                     role: "employee",
                     maxDiscountPercent: 0,
@@ -127,7 +128,7 @@ export default function UserDialog({ open, onOpenChange, selectedUser, onCreate,
                         {selectedUser ? "Update User Details" : "Add New User"}
                     </SheetTitle>
                     <SheetDescription className="text-xs text-slate-455 font-medium">
-                        Configure administrators, personnel accounts, and security access levels.
+                        Configure employee accounts and security access levels.
                     </SheetDescription>
                 </SheetHeader>
 
@@ -172,12 +173,12 @@ export default function UserDialog({ open, onOpenChange, selectedUser, onCreate,
                                                 message: "Phone number must be exactly 10 digits"
                                             }
                                         })}
-                                        className={clsx("w-full bg-back1 border-bdr2 text-slate-855 focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all shadow-none", { "border-red-500": errors.phone })}
+                                        className={clsx("w-full bg-back1 border-bdr2 text-slate-855 focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all shadow-none", { "border-red-500": errors.phoneNo })}
                                         placeholder="10 Digit Unique ID"
                                     />
-                                    {errors.phone && (
+                                    {errors.phoneNo && (
                                         <p className="text-[11px] text-red-500 font-medium">
-                                            {errors.phone.message}
+                                            {errors.phoneNo.message}
                                         </p>
                                     )}
                                 </div>
@@ -219,7 +220,13 @@ export default function UserDialog({ open, onOpenChange, selectedUser, onCreate,
                                             id="password"
                                             type={showPassword ? "text" : "password"}
                                             autoComplete="new-password"
-                                            {...register("password")}
+                                            {...register("password", {
+                                                required: "Password is required",
+                                                minLength: {
+                                                    value: 6,
+                                                    message: "Password must be at least 6 characters"
+                                                }
+                                            })}
                                             placeholder="Password"
                                             className={clsx("w-full bg-back1 border-bdr2 text-slate-855 focus:outline-none focus:ring-2 focus:ring-indigo-500/10 focus:border-indigo-500 transition-all shadow-none", { "border-red-500": errors.password })}
                                         />

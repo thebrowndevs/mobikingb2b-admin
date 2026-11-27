@@ -505,7 +505,7 @@ function page() {
                                                 </td>
                                                 <td className="p-3 whitespace-nowrap">{payment.method === "UPI" ? "QR Code" : payment.method}</td>
                                                 <td className="p-3 whitespace-nowrap">
-                                                    <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${payment.status === 'Paid' ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-700'}`}>
+                                                    <span className={`px-2 py-0.5 rounded-full text-xs font-semibold ${payment.status === 'Paid' ? 'bg-green-100 text-green-700' : payment.status === 'Cancelled' ? 'bg-red-100 text-red-700' : 'bg-amber-100 text-amber-700'}`}>
                                                         {payment.status}
                                                     </span>
                                                 </td>
@@ -513,7 +513,7 @@ function page() {
                                                     {payment.notes || "—"}
                                                 </td>
                                                 <td className="p-3 text-right whitespace-nowrap space-x-1.5">
-                                                    {payment.status !== "Paid" && !payment.couponId && (
+                                                    {payment.status === "Pending" && !payment.couponId && (
                                                         <Button
                                                             variant="ghost"
                                                             size="sm"
@@ -535,7 +535,7 @@ function page() {
                                                         </Button>
                                                     )}
                                                     <GSTBillDownloadV2 billData={order} paymentData={payment} />
-                                                    {payment.method === "Online" && payment.status !== "Paid" && (
+                                                    {payment.method === "Online" && payment.status === "Pending" && (
                                                         payment.paymentLinkUrl ? (
                                                             <Button
                                                                 variant="ghost"

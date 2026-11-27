@@ -190,12 +190,15 @@ export const useOrders = () => {
   });
 
   const refundOrder = useMutation({
-    mutationFn: ({ orderId, refundAmount }) =>
-      api.post("/v2/orders/refund", { orderId, refundAmount }).then(res => res.data),
-    onSuccess: () => {
+    mutationFn: ({ orderId, paymentId, refundAmount, refundNotes }) =>
+      api.post("/v2/orders/refund", { orderId, paymentId, refundAmount, refundNotes }).then(res => res.data),
+    onSuccess: (_data, variables) => {
       toast.success("Refund processed successfully!");
       queryClient.invalidateQueries({ queryKey: ["order"] });
       queryClient.invalidateQueries({ queryKey: ["orders"] });
+      if (variables?.orderId) {
+        queryClient.invalidateQueries({ queryKey: ["order-payments", variables.orderId] });
+      }
     },
     onError: (err) => {
       toast.error(err?.response?.data?.message || "Failed to process refund");

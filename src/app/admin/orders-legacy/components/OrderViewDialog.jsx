@@ -503,7 +503,7 @@ export function OrderViewDialog({ order, children }) {
                             </div>
                         )}
 
-                        {(order?.status === "Delivered" || order?.status === "New") && hasReturnableItems && (
+                        {order?.status === "Delivered" && hasReturnableItems && (
                             <div className="flex flex-col gap-1">
                                 <p className='text-sm text-gray-500 font-semibold'>Partial Return</p>
                                 <div>

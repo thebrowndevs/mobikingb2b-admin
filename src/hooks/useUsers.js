@@ -46,7 +46,7 @@ export const useUsers = () => {
         queryKey: ['employees', role, page, limit],
         queryFn: () => api.get(`/users/all/paginated?role=${role}&page=${page}&limit=${limit}`).then(res => res.data),
         keepPreviousData: true,
-        enabled: canView,
+        enabled: canViewEmployee,
         staleTime: 1000 * 60 * 5,
         onError: (err) => {
             toast.error(err?.response?.data?.message || 'Failed to fetch employees');
@@ -59,6 +59,7 @@ export const useUsers = () => {
         enabled: canAdd,
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['users'] });
+            queryClient.invalidateQueries({ queryKey: ['employees'] });
             toast.success('User created successfully');
         },
         onError: (err) => {
@@ -72,6 +73,7 @@ export const useUsers = () => {
         enabled: canEdit,
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['users'] });
+            queryClient.invalidateQueries({ queryKey: ['employees'] });
             toast.success('User updated successfully');
         },
         onError: (err) => {
@@ -85,6 +87,7 @@ export const useUsers = () => {
         enabled: canDelete,
         onSuccess: () => {
             queryClient.invalidateQueries({ queryKey: ['users'] });
+            queryClient.invalidateQueries({ queryKey: ['employees'] });
             toast.success('User deleted successfully');
         },
         onError: (err) => {

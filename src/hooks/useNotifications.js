@@ -32,7 +32,7 @@ export const useNotifications = () => {
             toast.success('Notification created successfully');
         },
         onError: (err) => {
-            toast.error(err?.response?.data?.message || 'Failed to create category');
+            toast.error(err?.response?.data?.message || 'Failed to create notification');
         }
     });
 
@@ -48,9 +48,20 @@ export const useNotifications = () => {
         }
     });
 
+    // Resend Notification mutation
+    const resendNotification = useMutation({
+        mutationFn: (id) => api.post(`/notifications/${id}/resend`),
+        onSuccess: () => {
+            toast.success('Notification Sent Successfully');
+        },
+        onError: (err) => {
+            toast.error(err?.response?.data?.message || 'Error in sending Notification');
+        }
+    });
+
     return {
         // notificationsQuery, createNotification, deleteNotification,
-        notificationsQuery, deleteNotification, createNotification,
+        notificationsQuery, deleteNotification, createNotification, resendNotification,
         permissions: {
             canView,
             canAdd,
