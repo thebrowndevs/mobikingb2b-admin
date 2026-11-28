@@ -55,6 +55,10 @@ export default function ProfitLossStockReportPage() {
             endDate: plDate.to
         })
         const data = res?.data?.data || []
+        if (!data.length) {
+            toast.error("No Profit & Loss records found for the selected dates.")
+            return
+        }
         const formattedData = data.map(item => {
             const isSale = item.setType === "Sale Set";
             const margin = (isSale && Number(item.totalValue) > 0)
@@ -102,6 +106,10 @@ export default function ProfitLossStockReportPage() {
             }
         })
         const data = res?.data?.data || []
+        if (!data.length) {
+            toast.error("No stock flow logs found for the selected filters.")
+            return
+        }
 
         const formattedData = data.map(log => ({
             "Stock Log ID": log.logId,

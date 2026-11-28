@@ -46,12 +46,12 @@ function PrivacyForm({ open, onOpenChange, data, onCreate, onUpdate, setSelected
 
     useEffect(() => {
         if (data) {
-            const formattedDate = data.lastUpdated?.split('T')[0] || '';
+            const formattedDate = data.lastUpdated?.split('T')[0] || new Date().toISOString().split('T')[0];
             reset({
                 policyName: data.policyName || '',
                 slug: data.slug || '',
                 heading: data.heading || '',
-                content: data.content,
+                content: data.content || '',
                 lastUpdated: formattedDate,
             });
         } else {
@@ -60,7 +60,7 @@ function PrivacyForm({ open, onOpenChange, data, onCreate, onUpdate, setSelected
                 slug: '',
                 heading: '',
                 content: '',
-                lastUpdated: '',
+                lastUpdated: new Date().toISOString().split('T')[0],
             });
         }
     }, [data, reset]);
@@ -152,6 +152,7 @@ function PrivacyForm({ open, onOpenChange, data, onCreate, onUpdate, setSelected
                             </Label>
                             <div className="border border-bdr2 rounded-lg overflow-hidden bg-back1">
                                 <RTEField
+                                    key={data?._id || 'new'}
                                     content={data?.content}
                                     setValue={setValue}
                                 />

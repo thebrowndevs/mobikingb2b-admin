@@ -9,17 +9,20 @@ function RTEField({ content, setValue }) {
     useEffect(() => {
         if (editorRef.current) {
             const editorInstance = editorRef.current.getInstance();
-            const newContent = editorInstance.getMarkdown();
-            setValue('content', newContent)
+            const targetContent = content || "";
+            if (editorInstance.getMarkdown() !== targetContent) {
+                editorInstance.setMarkdown(targetContent);
+            }
+            setValue('content', targetContent, { shouldValidate: true });
         }
-    }, [content])
+    }, [content, setValue])
 
     const handleChange = () => {
         if (editorRef.current) {
             const editorInstance = editorRef.current.getInstance();
             const newContent = editorInstance.getMarkdown();
 
-            setValue('content', newContent)
+            setValue('content', newContent, { shouldDirty: true, shouldValidate: true })
         }
     }
 
