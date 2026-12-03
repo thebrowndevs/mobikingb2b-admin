@@ -40,6 +40,7 @@ import ReturnShippingDetails from "./components/ReturnShippingDetails";
 import OrderTimeline from "@/components/OrderTimeline";
 import ActivityLogDrawer from "@/components/ActivityLogDrawer";
 import GSTBillDownloadV2 from "@/components/GSTBillV2";
+import ProformaInvoiceDownload from "@/components/ProformaInvoice";
 
 function page() {
     const params = useParams();
@@ -430,25 +431,34 @@ function page() {
                     <PCard>
                         <div className="flex items-center justify-between mb-4">
                             <h2 className="text-lg font-semibold text-gray-700">Payment Transactions</h2>
-                            {(canEdit && !order?.isLocked && order.status != "Cancelled" && order.status != "Rejected" && order.paymentStatus != "Paid") && (
-                                <Button
-                                    onClick={() => {
-                                        const hasPayments = paymentsList.length > 0;
-                                        setPaymentSubtotal(hasPayments ? (order.remainingAmount || "") : (order.subtotal || ""));
-                                        setPaymentDiscount(hasPayments ? 0 : (order.couponsApplied?.length > 0 ? 0 : (order.discount || 0)));
-                                        setPaymentAmount("");
-                                        setPaymentNotes("");
-                                        setPaymentMethod("Online");
-                                        setPaymentStatus(isAdmin ? "Paid" : "Pending");
-                                        setPaymentPaidAt("");
-                                        setAddPaymentOpen(true);
-                                    }}
-                                    className="bg-slate-900 hover:bg-slate-800 text-white font-semibold flex items-center gap-1.5 shadow-sm"
-                                    size="sm"
-                                >
-                                    <Plus className="w-4 h-4" /> Add Payment
-                                </Button>
-                            )}
+                            <div className="flex items-center gap-2">
+                                {paymentsList.some((p) => p.status === "Paid") && (
+                                    <ProformaInvoiceDownload
+                                        billData={order}
+                                        label="Download Invoice"
+                                        buttonClassName="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold flex items-center gap-1.5 shadow-sm px-3 h-8 rounded-md text-xs cursor-pointer"
+                                    />
+                                )}
+                                {(canEdit && !order?.isLocked && order.status != "Cancelled" && order.status != "Rejected" && order.paymentStatus != "Paid") && (
+                                    <Button
+                                        onClick={() => {
+                                            const hasPayments = paymentsList.length > 0;
+                                            setPaymentSubtotal(hasPayments ? (order.remainingAmount || "") : (order.subtotal || ""));
+                                            setPaymentDiscount(hasPayments ? 0 : (order.couponsApplied?.length > 0 ? 0 : (order.discount || 0)));
+                                            setPaymentAmount("");
+                                            setPaymentNotes("");
+                                            setPaymentMethod("Online");
+                                            setPaymentStatus(isAdmin ? "Paid" : "Pending");
+                                            setPaymentPaidAt("");
+                                            setAddPaymentOpen(true);
+                                        }}
+                                        className="bg-slate-900 hover:bg-slate-800 text-white font-semibold flex items-center gap-1.5 shadow-sm"
+                                        size="sm"
+                                    >
+                                        <Plus className="w-4 h-4" /> Add Payment
+                                    </Button>
+                                )}
+                            </div>
                         </div>
 
                         {paymentsList.length === 0 ? (
@@ -534,7 +544,6 @@ function page() {
                                                             <Edit2 className="w-4 h-4" />
                                                         </Button>
                                                     )}
-                                                    <GSTBillDownloadV2 billData={order} paymentData={payment} />
                                                     {payment.method === "Online" && payment.status === "Pending" && (
                                                         payment.paymentLinkUrl ? (
                                                             <Button
