@@ -348,7 +348,7 @@ export default function BillingForm({
                             name="paymentMode"
                             render={({ field }) => (
                                 <FormItem>
-                                    <FormLabel className="text-slate-400 font-bold text-[9px] uppercase">Dispatch mode</FormLabel>
+                                    <FormLabel className="text-slate-400 font-bold text-[9px] uppercase">Payment Mode</FormLabel>
                                     <Select value={field.value} onValueChange={field.onChange}>
                                         <FormControl>
                                             <SelectTrigger className="w-full border-slate-200 h-9 rounded-lg text-xs">
@@ -356,8 +356,8 @@ export default function BillingForm({
                                             </SelectTrigger>
                                         </FormControl>
                                         <SelectContent className="text-xs">
-                                            <SelectItem value="complete" className="text-xs">Complete Dispatch</SelectItem>
-                                            <SelectItem value="parcel" className="text-xs">Parcel Dispatch</SelectItem>
+                                            <SelectItem value="complete" className="text-xs">Complete Payment</SelectItem>
+                                            <SelectItem value="parcel" className="text-xs">Partial Payment</SelectItem>
                                         </SelectContent>
                                     </Select>
                                 </FormItem>

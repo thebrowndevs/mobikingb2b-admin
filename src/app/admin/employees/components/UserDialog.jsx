@@ -24,7 +24,7 @@ const permissionSections = [
     { id: 'posOrders', name: 'POS Orders' },
     { id: 'manual-order', name: 'Manual Order' },
     { id: 'orders', name: 'Orders' },
-    { id: 'quotations', name: 'Quotations / Order Requests' },
+    { id: 'quotations', name: 'Quotations' },
     { id: 'return-requests', name: 'Return Requests' },
     { id: 'partial-return-requests', name: 'Partial Return Requests' },
     { id: 'cancel-requests', name: 'Cancel Requests' },

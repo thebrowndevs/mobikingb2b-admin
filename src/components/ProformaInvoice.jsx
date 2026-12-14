@@ -273,11 +273,10 @@ const ProformaInvoiceDocument = ({ data }) => {
                         <View style={styles.logoCol} />
                     </View>
 
-                    {/* 2. Order Meta Strip: Order No | Bill No | Date */}
+                    {/* 2. Order Meta Strip: Order No | Date */}
                     <View style={styles.metaRow}>
-                        <Text style={{ ...styles.metaCell, width: '38%' }}>Order No (Shipping) - {meta.orderNoShipping}</Text>
-                        <Text style={{ ...styles.metaCell, width: '37%' }}>Bill No - {meta.billNo}</Text>
-                        <Text style={{ ...styles.metaCell, width: '25%', borderRightWidth: 0 }}>Date: {meta.date}</Text>
+                        <Text style={{ ...styles.metaCell, width: '65%' }}>Order No (Shipping) - {meta.orderNoShipping}</Text>
+                        <Text style={{ ...styles.metaCell, width: '35%', borderRightWidth: 0 }}>Date: {meta.date}</Text>
                     </View>
 
                     {/* 3. Two-Column Bill To & Shipping Details */}
@@ -336,21 +335,15 @@ const ProformaInvoiceDocument = ({ data }) => {
                         </View>
                     ))}
 
-                    {/* 5. Box Dimensions (B / H / L) & Financial Summary */}
+                    {/* 5. Financial Summary */}
                     <View style={styles.dimSummaryRow}>
-                        <Text style={{ ...styles.dimSubCell, width: '8%' }}></Text>
-                        <Text style={{ ...styles.dimSubCell, width: '25%' }}>B</Text>
-                        <Text style={{ ...styles.dimSubCell, width: '25%' }}>H</Text>
-                        <Text style={{ ...styles.dimSubCell, width: '15%' }}>L</Text>
+                        <Text style={{ ...styles.dimSubCell, width: '73%', borderRightWidth: 1 }}></Text>
                         <Text style={{ ...styles.dimSubCell, width: '13%' }}>Sub-Total</Text>
                         <Text style={{ ...styles.dimSubCell, width: '14%', textAlign: 'right', borderRightWidth: 0 }}>{fmt(summary.subTotal)}</Text>
                     </View>
 
                     <View style={styles.dimSummaryRow}>
-                        <Text style={{ ...styles.dimSubCell, width: '8%', fontSize: 7.5 }}>Box Dimension in CM</Text>
-                        <Text style={{ ...styles.dimSubCell, ...styles.grayFill, width: '25%', textAlign: 'center' }}>{boxDimensions.b || '-'}</Text>
-                        <Text style={{ ...styles.dimSubCell, ...styles.grayFill, width: '25%', textAlign: 'center' }}>{boxDimensions.h || '-'}</Text>
-                        <Text style={{ ...styles.dimSubCell, ...styles.grayFill, width: '15%', textAlign: 'center' }}>{boxDimensions.l || '-'}</Text>
+                        <Text style={{ ...styles.dimSubCell, width: '73%', borderRightWidth: 1 }}></Text>
                         <Text style={{ ...styles.dimSubCell, ...styles.blueFill, width: '13%' }}>Delivery Charge</Text>
                         <Text style={{ ...styles.dimSubCell, ...styles.blueFill, width: '14%', textAlign: 'right', borderRightWidth: 0 }}>{fmt(summary.deliveryCharge)}</Text>
                     </View>
@@ -437,7 +430,7 @@ const ProformaInvoiceDownload = ({ billData, paymentData, label = "", buttonClas
             const link = document.createElement('a')
             link.href = url
             const suffix = paymentData?._id ? `_${paymentData._id.slice(-4).toUpperCase()}` : ''
-            link.download = `Proforma_${billData?.orderId || orderIdentifier}${suffix}.pdf`
+            link.download = `PO_${billData?.orderId || orderIdentifier}${suffix}.pdf`
             document.body.appendChild(link)
             link.click()
             document.body.removeChild(link)

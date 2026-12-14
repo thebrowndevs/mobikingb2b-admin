@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import api from '@/lib/api';
 import {
@@ -25,6 +25,7 @@ import ReturnShippingDetails from "@/app/admin/orders/[id]/components/ReturnShip
 import OrderTimeline from "@/components/OrderTimeline";
 import Scans from "@/app/admin/orders/[id]/components/Scans";
 import PartialReturnCourierDialog from "./PartialReturnCourierDialog";
+import RefundDialog from "../../cancel-requests/components/RefundDialog";
 import {
     Dialog,
     DialogContent,
@@ -59,15 +60,26 @@ export default function PartialReturnSheet({ open, onOpenChange, request: _reque
 
     const { checkEdit, onlyAdmin } = usePermissions();
     const canEdit = checkEdit('partial-return-requests') || onlyAdmin();
-    const { permissions: { canEdit: canEditOrder } } = useOrders();
+    const { permissions: { canEdit: canEditOrder, canProcessRefund } = {} } = useOrders();
 
     const { data: fullRequestData, isLoading: isRequestLoading } = getPartialReturnRequestById(_request?._id, open);
     const partialRequest = fullRequestData || _request;
+    const chatEndRef = useRef(null);
+    const prevRepliesCountRef = useRef(partialRequest?.replies?.length || 0);
+
+    useEffect(() => {
+        const count = partialRequest?.replies?.length || 0;
+        if (count > prevRepliesCountRef.current) {
+            chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
+        }
+        prevRepliesCountRef.current = count;
+    }, [partialRequest?.replies]);
 
     const [message, setMessage] = useState("");
     const [rejectDialogOpen, setRejectDialogOpen] = useState(false);
     const [rejectReason, setRejectReason] = useState("");
     const [courierDialogOpen, setCourierDialogOpen] = useState(false);
+    const [refundDialogOpen, setRefundDialogOpen] = useState(false);
     const [activeOrderView, setActiveOrderView] = useState("original");
 
     const order = partialRequest?.orderRef;
@@ -81,6 +93,30 @@ export default function PartialReturnSheet({ open, onOpenChange, request: _reque
         enabled: !!displayOrder?._id
     });
     const paymentsList = paymentsRes?.data || [];
+
+    // Fetch parent order payments & updated invoice data to know exact Refund Due for partial return
+    const { data: parentPaymentsRes } = useQuery({
+        queryKey: ["order-payments", order?._id],
+        queryFn: () => api.get(`/orders/payments/list/${order?._id}`).then(res => res.data),
+        enabled: Boolean(open && order?._id)
+    });
+    const parentPaidPayments = (parentPaymentsRes?.data || []).filter(p => p.status === "Paid");
+    const parentTotalPaid = parentPaidPayments.length > 0
+        ? parentPaidPayments.reduce((s, p) => s + Number(p.amount || 0), 0)
+        : Number(order?.amountPaid || 0);
+    const parentTotalRefunded = parentPaidPayments.length > 0
+        ? parentPaidPayments.filter(p => p.refundStatus !== "Failed").reduce((s, p) => s + Number(p.refundAmount || 0), 0)
+        : Number(order?.refundAmount || 0);
+    const parentHasUnrefundedPayments = parentPaidPayments.length > 0
+        ? parentPaidPayments.some(p => (Number(p.amount || 0) - Number(p.refundAmount || 0)) > 0)
+        : Boolean(parentTotalPaid > parentTotalRefunded);
+
+    const { data: updatedInvoiceRes } = useQuery({
+        queryKey: ["order-updated-invoice-summary", order?._id, partialRequest?.status],
+        queryFn: () => api.get(`/orders/${order?._id}/invoice-data`).then(res => res.data?.data),
+        enabled: Boolean(open && order?._id && partialRequest?.status === "Accepted")
+    });
+    const partialReturnRefundDue = Number(updatedInvoiceRes?.summary?.refundableAmount || 0);
 
     React.useEffect(() => {
         if (partialRequest) {
@@ -171,7 +207,7 @@ export default function PartialReturnSheet({ open, onOpenChange, request: _reque
                 <SheetContent side="right" className="w-full sm:min-w-screen flex flex-col sm:max-h-screen sm:overflow-hidden overflow-auto p-0 bg-slate-50">
                     <SheetTitle className="hidden">Partial Return Request Sheet</SheetTitle>
 
-                    {isRequestLoading ? (
+                    {(!fullRequestData && isRequestLoading) ? (
                         <div className="flex h-[80vh] items-center justify-center w-full">
                             <Loader2 className="w-8 h-8 animate-spin text-primary" />
                         </div>
@@ -191,6 +227,19 @@ export default function PartialReturnSheet({ open, onOpenChange, request: _reque
 
                                     {/* Action Buttons */}
                                     <div className="flex flex-wrap items-center gap-2">
+                                        {partialRequest?.status === "Accepted" &&
+                                            partialReturnRefundDue > 0 &&
+                                            parentHasUnrefundedPayments &&
+                                            (canProcessRefund || onlyAdmin()) && (
+                                                <Button
+                                                    size="sm"
+                                                    className="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-semibold gap-1.5"
+                                                    onClick={() => setRefundDialogOpen(true)}
+                                                >
+                                                    Refund Payment (₹{partialReturnRefundDue.toLocaleString("en-IN")})
+                                                </Button>
+                                            )}
+
                                         {returnOrder && (
                                             <Button
                                                 size="sm"
@@ -495,6 +544,7 @@ export default function PartialReturnSheet({ open, onOpenChange, request: _reque
                                                 );
                                             })
                                         )}
+                                        <div ref={chatEndRef} />
                                     </div>
 
                                     {/* Reply Input Box */}
@@ -574,6 +624,16 @@ export default function PartialReturnSheet({ open, onOpenChange, request: _reque
                     open={courierDialogOpen}
                     onOpenChange={setCourierDialogOpen}
                     order={returnOrder}
+                />
+            )}
+
+            {/* Parent Order Refund Dialog (capped at Refund Due) */}
+            {order && (
+                <RefundDialog
+                    open={refundDialogOpen}
+                    onOpenChange={setRefundDialogOpen}
+                    order={order}
+                    maxRefundCap={partialReturnRefundDue > 0 ? partialReturnRefundDue : null}
                 />
             )}
         </>

@@ -379,7 +379,7 @@ export default function SettingsPage() {
                         <h2 className="text-lg font-bold text-slate-800">
                             Checkout Limits Configuration
                         </h2>
-                        <p className="text-xs text-slate-400">Configure minimum checkout thresholds for Order Requests and Buy Now paths</p>
+                        <p className="text-xs text-slate-400">Configure minimum checkout thresholds for Quotations and Buy Now paths</p>
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
                         <div>
@@ -394,7 +394,7 @@ export default function SettingsPage() {
                             <p className="text-[10px] text-slate-400 mt-1">Minimum cart subtotal required to use direct Buy Now / checkout</p>
                         </div>
                         <div>
-                            <label className="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Minimum Quotation Amount (Order Request)</label>
+                            <label className="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Minimum Quotation Amount</label>
                             <input
                                 type="number"
                                 min="0"
@@ -402,10 +402,10 @@ export default function SettingsPage() {
                                 value={companyDetails.minQuotationLimit || ""}
                                 onChange={(e) => setCompanyDetails(prev => ({ ...prev, minQuotationLimit: e.target.value }))}
                             />
-                            <p className="text-[10px] text-slate-400 mt-1">Minimum cart subtotal required to submit an Order Request (OR with units)</p>
+                            <p className="text-[10px] text-slate-400 mt-1">Minimum cart subtotal required to submit a Quotation (OR with units)</p>
                         </div>
                         <div>
-                            <label className="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Minimum Quotation Units (Order Request)</label>
+                            <label className="block text-xs font-semibold text-slate-600 uppercase tracking-wider mb-1.5">Minimum Quotation Units</label>
                             <input
                                 type="number"
                                 min="0"
@@ -413,7 +413,7 @@ export default function SettingsPage() {
                                 value={companyDetails.minQuotationQty || ""}
                                 onChange={(e) => setCompanyDetails(prev => ({ ...prev, minQuotationQty: e.target.value }))}
                             />
-                            <p className="text-[10px] text-slate-400 mt-1">Minimum total units across all cart items required to submit an Order Request (OR with amount)</p>
+                            <p className="text-[10px] text-slate-400 mt-1">Minimum total units across all cart items required to submit a Quotation (OR with amount)</p>
                         </div>
                     </div>
                 </div>

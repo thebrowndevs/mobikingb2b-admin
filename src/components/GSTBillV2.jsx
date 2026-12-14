@@ -368,6 +368,9 @@ const GSTBillDocument = ({ invoice }) => {
                 <View style={styles.lowerSplit}>
                     <View style={styles.lowerLeft}>
                         <Text style={{ fontWeight: 700, marginBottom: 4 }}>Delivery Terms :</Text>
+                        {Boolean(invoice?.deliveryNote) && (
+                            <Text style={styles.smallText}>{invoice.deliveryNote}</Text>
+                        )}
                     </View>
                     <View style={styles.lowerRight}>
                         <View style={styles.summaryRow}>
@@ -402,6 +405,18 @@ const GSTBillDocument = ({ invoice }) => {
                             <Text>Amount Paid</Text>
                             <Text>₹ {fmt(summary.paidAmount)}</Text>
                         </View>
+                        {!invoice?.isUpdatedAfterReturn && Number(summary.refundedAmount || 0) > 0 && (
+                            <View style={styles.summaryRow}>
+                                <Text>Refunded</Text>
+                                <Text>₹ {fmt(summary.refundedAmount)}</Text>
+                            </View>
+                        )}
+                        {Boolean(invoice?.isUpdatedAfterReturn) && Number(summary.refundableAmount || 0) > 0 && (
+                            <View style={styles.summaryRow}>
+                                <Text>Refundable</Text>
+                                <Text>₹ {fmt(summary.refundableAmount)}</Text>
+                            </View>
+                        )}
                         <View style={{ ...styles.summaryRow, marginBottom: 0 }}>
                             <Text>Balance</Text>
                             <Text>₹ {fmt(summary.balanceAmount)}</Text>
@@ -501,13 +516,25 @@ const GSTBillDocument = ({ invoice }) => {
 
 // Download button component — fetches pre-calculated GST invoice JSON from backend and exports PDF
 const GSTBillDownloadV2 = ({ billData, paymentData }) => {
-    const [isLoading, setIsLoading] = useState(false)
+    const [loadingVersion, setLoadingVersion] = useState(null)
 
-    const handleDownload = async () => {
-        setIsLoading(true)
+    const hasReturns = Boolean(
+        !paymentData && (
+            (billData?.returnOrderRef && billData.returnOrderRef.length > 0) ||
+            billData?.items?.some(
+                (it) =>
+                    Number(it?.returnQuantity || 0) > 0 &&
+                    (it?.isReturned || ['Returned', 'Partially Returned'].includes(it?.returnStatus))
+            )
+        )
+    )
+
+    const handleDownload = async (version = 'auto') => {
+        setLoadingVersion(version)
         try {
             const orderIdentifier = billData?._id || billData?.orderId
-            const res = await api.get(`/orders/${orderIdentifier}/invoice-data`)
+            const query = version === 'original' ? '?version=original' : ''
+            const res = await api.get(`/orders/${orderIdentifier}/invoice-data${query}`)
             let invoiceData = res?.data?.data
 
             if (!invoiceData) {
@@ -537,7 +564,13 @@ const GSTBillDownloadV2 = ({ billData, paymentData }) => {
             const url = URL.createObjectURL(blob)
             const link = document.createElement('a')
             link.href = url
-            link.download = `${invoiceData.invoiceNo || `GST_${billData.orderId}`}.pdf`
+            const baseName = invoiceData.invoiceNo || `GST_${billData.orderId}`
+            const fileSuffix = invoiceData.isUpdatedAfterReturn
+                ? '-Updated'
+                : version === 'original' && hasReturns
+                    ? '-Original'
+                    : ''
+            link.download = `${baseName}${fileSuffix}.pdf`
             document.body.appendChild(link)
             link.click()
             document.body.removeChild(link)
@@ -546,18 +579,33 @@ const GSTBillDownloadV2 = ({ billData, paymentData }) => {
             console.error('Error generating PDF:', err)
             toast.error(err?.response?.data?.message || 'Failed to generate GST bill')
         } finally {
-            setIsLoading(false)
+            setLoadingVersion(null)
         }
     }
 
     return (
-        <MiniLoaderButton
-            loading={isLoading}
-            onClick={handleDownload}
-            className="text-white cursor-pointer"
-        >
-            <Download size={12} />
-        </MiniLoaderButton>
+        <div className="inline-flex items-center gap-1.5">
+            <MiniLoaderButton
+                loading={loadingVersion === 'auto'}
+                onClick={() => handleDownload('auto')}
+                className="text-white cursor-pointer flex items-center gap-1"
+                title={hasReturns ? 'Download Updated Bill (After Return)' : 'Download GST Bill'}
+            >
+                <Download size={12} />
+                {hasReturns && <span className="text-[11px] font-semibold">Updated Bill</span>}
+            </MiniLoaderButton>
+            {hasReturns && (
+                <MiniLoaderButton
+                    loading={loadingVersion === 'original'}
+                    onClick={() => handleDownload('original')}
+                    className="bg-slate-600 hover:bg-slate-700 text-white cursor-pointer flex items-center gap-1"
+                    title="Download Original Bill (Before Return)"
+                >
+                    <Download size={12} />
+                    <span className="text-[11px] font-semibold">Original</span>
+                </MiniLoaderButton>
+            )}
+        </div>
     )
 }
 

@@ -106,7 +106,7 @@ export default function BookOrderDialog({
                 <DialogHeader>
                     <DialogTitle className="text-indigo-900 flex items-center gap-2">
                         <Check className="w-6 h-6 p-1 bg-indigo-50 rounded-full text-indigo-600 border border-indigo-100" />
-                        Book Order Requests
+                        Book Quotation
                     </DialogTitle>
                 </DialogHeader>
                 <div className="flex flex-col gap-4 py-4 text-sm text-slate-700">

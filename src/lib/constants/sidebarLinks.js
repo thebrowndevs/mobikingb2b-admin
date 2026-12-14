@@ -58,7 +58,7 @@ export const ADMIN_SIDEBAR_LINKS = [
   },
   {
     key: "quotations",
-    label: "Order Requests",
+    label: "Quotations",
     href: "/admin/quotations",
     icon: <FaFileInvoiceDollar />,
   },

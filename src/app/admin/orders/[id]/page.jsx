@@ -435,7 +435,7 @@ function page() {
                                 {paymentsList.some((p) => p.status === "Paid") && (
                                     <ProformaInvoiceDownload
                                         billData={order}
-                                        label="Download Invoice"
+                                        label="Download PO"
                                         buttonClassName="bg-indigo-600 hover:bg-indigo-700 text-white font-semibold flex items-center gap-1.5 shadow-sm px-3 h-8 rounded-md text-xs cursor-pointer"
                                     />
                                 )}

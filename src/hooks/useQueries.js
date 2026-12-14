@@ -29,6 +29,9 @@ export const useQueries = () => {
         queryFn: () => api.get(`/queries/${queryId}`).then(res => res.data?.data || res.data),
         enabled: Boolean(enabled && queryId),
         staleTime: 0,
+        refetchInterval: enabled ? 2500 : false,
+        refetchIntervalInBackground: Boolean(enabled),
+        refetchOnWindowFocus: true,
         onError: (err) => {
             toast.error(err?.response?.data?.message || 'Failed to fetch query details');
         }
@@ -64,9 +67,17 @@ export const useQueries = () => {
 
     const sendReply = useMutation({
         mutationFn: (data) => api.post('/queries/reply', data),
-        onSuccess: () => {
+        onSuccess: (res, variables) => {
+            const updatedQuery = res?.data?.data;
+            if (updatedQuery && variables?.queryId) {
+                queryClient.setQueryData(['query', variables.queryId], (prev) => ({
+                    ...(prev || {}),
+                    ...updatedQuery,
+                }));
+            } else if (variables?.queryId) {
+                queryClient.invalidateQueries({ queryKey: ['query', variables.queryId] });
+            }
             queryClient.invalidateQueries({ queryKey: ['queries'] });
-            toast.success("Reply sent successfully")
         },
         onError: (err) => {
             toast.error(err?.response?.data?.message || 'Failed to send reply.');

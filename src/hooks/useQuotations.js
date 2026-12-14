@@ -30,7 +30,7 @@ export const useQuotations = () => {
       keepPreviousData: true,
       staleTime: 1000 * 60 * 5,
       onError: (err) => {
-        toast.error(err?.response?.data?.message || "Failed to fetch order requests.");
+        toast.error(err?.response?.data?.message || "Failed to fetch quotations.");
       },
     });
   };
@@ -54,7 +54,7 @@ export const useQuotations = () => {
     mutationFn: ({ quotationId, status, reason }) =>
       api.post("/quotations/status", { quotationId, status, reason }).then((res) => res.data),
     onSuccess: (data, variables) => {
-      toast.success(`Order request updated to ${variables.status} status.`);
+      toast.success(`Quotation updated to ${variables.status} status.`);
       queryClient.invalidateQueries(["quotations"]);
       queryClient.invalidateQueries(["quotation", variables.quotationId]);
     },
@@ -73,7 +73,7 @@ export const useQuotations = () => {
       queryClient.invalidateQueries(["quotation", variables.quotationId]);
     },
     onError: (err) => {
-      toast.error(err?.response?.data?.message || "Failed to book order request.");
+      toast.error(err?.response?.data?.message || "Failed to book quotation.");
     },
   });
 
@@ -82,12 +82,12 @@ export const useQuotations = () => {
     mutationFn: (data) =>
       api.put("/quotations/update", data).then((res) => res.data),
     onSuccess: (data, variables) => {
-      toast.success("Order request items and pricing updated successfully.");
+      toast.success("Quotation items and pricing updated successfully.");
       queryClient.invalidateQueries(["quotations"]);
       queryClient.invalidateQueries(["quotation", variables.quotationId]);
     },
     onError: (err) => {
-      toast.error(err?.response?.data?.message || "Failed to update order request.");
+      toast.error(err?.response?.data?.message || "Failed to update quotation.");
     },
   });
 
@@ -136,12 +136,12 @@ export const useQuotations = () => {
     mutationFn: ({ id, data }) =>
       api.put(`/quotations/${id}/update-items`, data).then((res) => res.data),
     onSuccess: (data, variables) => {
-      toast.success("Order request items and pricing updated successfully.");
+      toast.success("Quotation items and pricing updated successfully.");
       queryClient.invalidateQueries(["quotations"]);
       queryClient.invalidateQueries(["quotation", variables.id]);
     },
     onError: (err) => {
-      toast.error(err?.response?.data?.message || "Failed to update order request.");
+      toast.error(err?.response?.data?.message || "Failed to update quotation.");
     },
   });
 

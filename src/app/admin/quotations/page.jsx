@@ -101,7 +101,7 @@ export default function QuotationsListPage() {
                     <div>
                         <h1 className="text-3xl font-bold tracking-tighter text-slate-900 flex items-center gap-2">
                             <FileText className="w-8 h-8 text-slate-800" />
-                            Order Requests
+                            Quotations
                         </h1>
                         <p className="text-slate-500 mt-1">Manage, edit, and book B2B wholesale quotations and requests.</p>
                     </div>
@@ -169,8 +169,8 @@ export default function QuotationsListPage() {
                 ) : quotations.length === 0 ? (
                     <div className="bg-white border border-slate-100 rounded-xl p-12 text-center flex flex-col items-center justify-center shadow-sm">
                         <FileText className="w-12 h-12 text-slate-300 mb-4" />
-                        <h3 className="text-lg font-bold text-slate-700">No requests found</h3>
-                        <p className="text-slate-400 text-sm mt-1">We couldn't find any order requests matching your criteria.</p>
+                        <h3 className="text-lg font-bold text-slate-700">No quotations found</h3>
+                        <p className="text-slate-400 text-sm mt-1">We couldn't find any quotations matching your criteria.</p>
                     </div>
                 ) : (
                     <>

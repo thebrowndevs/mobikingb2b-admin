@@ -1,6 +1,6 @@
 "use client"
 
-import React, { useState, useEffect } from "react"
+import React, { useState, useEffect, useRef } from "react"
 import {
     Sheet,
     SheetContent,
@@ -23,8 +23,18 @@ function QuerySheet({ open, onOpenChange, query: _query, canEdit }) {
     const [message, setMessage] = useState("")
     const [closeDialogOpen, setCloseDialogOpen] = useState(false)
 
-    const { data: fullQueryData, isFetching: isQueryLoading } = getQueryById(_query?._id, open);
+    const { data: fullQueryData, isLoading: isQueryLoading } = getQueryById(_query?._id, open);
     const query = fullQueryData || _query;
+    const chatEndRef = useRef(null);
+    const prevRepliesCountRef = useRef(query?.replies?.length || 0);
+
+    useEffect(() => {
+        const count = query?.replies?.length || 0;
+        if (count > prevRepliesCountRef.current) {
+            chatEndRef.current?.scrollIntoView({ behavior: "smooth" });
+        }
+        prevRepliesCountRef.current = count;
+    }, [query?.replies]);
 
     const handleSendMessage = async () => {
         if (message.trim() === "") return
@@ -35,7 +45,6 @@ function QuerySheet({ open, onOpenChange, query: _query, canEdit }) {
                 message: message,
             })
             setMessage("")
-            onOpenChange(false)
         } catch (error) {
             console.log(error)
         }
@@ -45,7 +54,7 @@ function QuerySheet({ open, onOpenChange, query: _query, canEdit }) {
         <Sheet open={open} onOpenChange={onOpenChange}>
             <SheetContent side="right" className="w-full sm:min-w-screen flex flex-col sm:max-h-screen sm:overflow-hidden overflow-auto">
                 <SheetTitle className={'hidden'}>Query Sheet</SheetTitle>
-                {isQueryLoading ? (
+                {(!fullQueryData && isQueryLoading) ? (
                     <div className="flex h-[80vh] items-center justify-center w-full">
                         <Loader2 className="w-8 h-8 animate-spin text-primary" />
                     </div>
@@ -90,7 +99,7 @@ function QuerySheet({ open, onOpenChange, query: _query, canEdit }) {
                             </div>
                             <div>
                                 <div className="text-muted-foreground text-xs">Rating</div>
-                                <div>{query?.rating ? `${query.rating}/10` : "-"}</div>
+                                <div>{query?.rating ? (query.rating > 5 ? `${query.rating}/10` : `${query.rating}/5`) : "-"}</div>
                             </div>
                         </div>
 
@@ -136,10 +145,10 @@ function QuerySheet({ open, onOpenChange, query: _query, canEdit }) {
                             >
 
                                 {query?.replies?.map((reply, index) => {
-                                    const isAdmin = reply.messagedBy.role === 'admin' || reply.messagedBy.role === 'employee'
+                                    const isAdmin = reply?.messagedBy?.role === 'admin' || reply?.messagedBy?.role === 'employee'
                                     return (
                                         <div
-                                            key={index}
+                                            key={reply?._id || index}
                                             className={`flex w-full ${isAdmin ? "justify-end items-end" : "justify-start"
                                                 }`}
                                         >
@@ -150,11 +159,11 @@ function QuerySheet({ open, onOpenChange, query: _query, canEdit }) {
                                                     }`}
                                             >
                                                 <div className="font-semibold text-xs">
-                                                    {reply.messagedBy.name}
+                                                    {reply?.messagedBy?.name || "User"}
                                                 </div>
-                                                <div className="mt-1 text-sm">{reply.message}</div>
+                                                <div className="mt-1 text-sm">{reply?.message}</div>
                                                 <div className="text-xs opacity-80 mt-2">
-                                                    {format(new Date(reply.messagedAt), "hh:mm a")}
+                                                    {reply?.messagedAt ? format(new Date(reply.messagedAt), "hh:mm a") : ""}
                                                 </div>
                                             </div>
                                         </div>
@@ -166,6 +175,7 @@ function QuerySheet({ open, onOpenChange, query: _query, canEdit }) {
                                         No replies yet
                                     </div>
                                 )}
+                                <div ref={chatEndRef} />
                             </div>
 
                             {/* Message Input */}

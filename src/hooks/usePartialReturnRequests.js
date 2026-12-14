@@ -22,6 +22,9 @@ export const usePartialReturnRequests = () => {
         queryFn: () => api.get(`/orders/partial-return/requests/${id}`).then(res => res.data?.data?.partialRequest || res.data?.data),
         enabled: Boolean(enabled && id),
         staleTime: 0,
+        refetchInterval: enabled ? 2500 : false,
+        refetchIntervalInBackground: Boolean(enabled),
+        refetchOnWindowFocus: true,
         onError: (err) => {
             toast.error(err?.response?.data?.message || 'Failed to fetch request details');
         }
@@ -80,10 +83,17 @@ export const usePartialReturnRequests = () => {
 
     const sendReply = useMutation({
         mutationFn: (payload) => api.post('/orders/partial-return/reply', payload),
-        onSuccess: () => {
+        onSuccess: (res, variables) => {
+            const updatedReq = res?.data?.data?.partialRequest;
+            if (updatedReq && variables?.requestId) {
+                queryClient.setQueryData(['partialReturnRequest', variables.requestId], (prev) => ({
+                    ...(prev || {}),
+                    replies: updatedReq.replies ?? prev?.replies ?? [],
+                }));
+            } else if (variables?.requestId) {
+                queryClient.invalidateQueries({ queryKey: ['partialReturnRequest', variables.requestId] });
+            }
             queryClient.invalidateQueries({ queryKey: ['partialReturnRequests'] });
-            queryClient.invalidateQueries({ queryKey: ['partialReturnRequest'] });
-            toast.success("Message sent successfully");
         },
         onError: (err) => {
             toast.error(err?.response?.data?.message || 'Failed to send reply');

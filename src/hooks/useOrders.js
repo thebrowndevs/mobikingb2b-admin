@@ -196,6 +196,10 @@ export const useOrders = () => {
       toast.success("Refund processed successfully!");
       queryClient.invalidateQueries({ queryKey: ["order"] });
       queryClient.invalidateQueries({ queryKey: ["orders"] });
+      queryClient.invalidateQueries({ queryKey: ["order-updated-invoice-summary"] });
+      queryClient.invalidateQueries({ queryKey: ["orderPayments"] });
+      queryClient.invalidateQueries({ queryKey: ["partialReturnRequest"] });
+      queryClient.invalidateQueries({ queryKey: ["partialReturnRequests"] });
       if (variables?.orderId) {
         queryClient.invalidateQueries({ queryKey: ["order-payments", variables.orderId] });
       }

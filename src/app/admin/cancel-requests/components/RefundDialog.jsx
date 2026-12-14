@@ -19,7 +19,7 @@ import {
     TableCell,
 } from '@/components/ui/table'
 
-export default function RefundDialog({ open, onOpenChange, order }) {
+export default function RefundDialog({ open, onOpenChange, order, maxRefundCap = null }) {
     const { refundOrder } = useOrders()
     const [selectedPaymentId, setSelectedPaymentId] = useState('')
     const [refundAmount, setRefundAmount] = useState('')
@@ -51,9 +51,14 @@ export default function RefundDialog({ open, onOpenChange, order }) {
         return Math.max(0, parseFloat((Number(order?.amountPaid || order?.orderAmount || 0) - Number(order?.refundAmount || 0)).toFixed(2)))
     }, [order])
 
-    const maxRefundable = hasPaymentRecords
+    const rawMaxRefundable = hasPaymentRecords
         ? getRemainingForPayment(selectedPayment)
         : legacyMaxRefundable
+
+    const parsedCap = maxRefundCap !== null && maxRefundCap !== undefined ? Math.max(0, Number(maxRefundCap)) : null
+    const maxRefundable = parsedCap !== null
+        ? parseFloat(Math.min(rawMaxRefundable, parsedCap).toFixed(2))
+        : rawMaxRefundable
 
     useEffect(() => {
         if (!open) return
@@ -62,17 +67,20 @@ export default function RefundDialog({ open, onOpenChange, order }) {
             const firstRefundable = paidPayments.find(p => getRemainingForPayment(p) > 0) || paidPayments[0]
             setSelectedPaymentId(firstRefundable._id)
             const rem = getRemainingForPayment(firstRefundable)
-            setRefundAmount(rem > 0 ? rem.toString() : '')
+            const initAmt = parsedCap !== null ? Math.min(rem, parsedCap) : rem
+            setRefundAmount(initAmt > 0 ? parseFloat(initAmt.toFixed(2)).toString() : '')
         } else {
             setSelectedPaymentId('')
-            setRefundAmount(legacyMaxRefundable > 0 ? legacyMaxRefundable.toString() : '')
+            const initAmt = parsedCap !== null ? Math.min(legacyMaxRefundable, parsedCap) : legacyMaxRefundable
+            setRefundAmount(initAmt > 0 ? parseFloat(initAmt.toFixed(2)).toString() : '')
         }
-    }, [open, paidPayments, legacyMaxRefundable])
+    }, [open, paidPayments, legacyMaxRefundable, parsedCap])
 
     const handleSelectPayment = (payment) => {
         setSelectedPaymentId(payment._id)
         const rem = getRemainingForPayment(payment)
-        setRefundAmount(rem > 0 ? rem.toString() : '')
+        const initAmt = parsedCap !== null ? Math.min(rem, parsedCap) : rem
+        setRefundAmount(initAmt > 0 ? parseFloat(initAmt.toFixed(2)).toString() : '')
     }
 
     const handleRefund = async () => {

@@ -139,13 +139,14 @@ export default function PartialReturnCreateDialog({ open, onOpenChange, order: i
                 .map(it => ({
                     _id: it._id,
                     productId: it.productId?._id || it.productId,
+                    variantId: it.variantId?._id || it.variantId,
                     sku: it.sku,
                     fullName: it.fullName || it.productId?.fullName || "Item",
                     variantName: it.variantName,
                     quantity: quantities[it.key] || 1,
                     price: it.price,
                     index: it.index !== undefined ? it.index : it.originalIndex,
-                    isScratchy: it.isScratchy
+                    isScratchy: Boolean(it.isScratchy)
                 }));
 
             const payload = {
@@ -259,9 +260,12 @@ export default function PartialReturnCreateDialog({ open, onOpenChange, order: i
                             <label className="text-xs font-bold uppercase text-slate-500 tracking-wide">Order Items</label>
                             {order.items?.map((it, index) => {
                                 const key = it.index !== undefined ? it.index : (it._id || index);
-                                const isAlreadyReturned = it.isReturned || (it.returnStatus && it.returnStatus !== "Rejected");
+                                const alreadyReturned = Math.max(0, Math.floor(Number(it.returnQuantity || 0)));
+                                const remainingQty = Math.max(0, Number(it.quantity || 0) - alreadyReturned);
+                                const isPendingReturn = it.returnStatus === "Pending" && Boolean(it.partialReturnRequest);
+                                const isAlreadyReturned = remainingQty <= 0 || isPendingReturn;
                                 const isChecked = Boolean(selectedItems[key]);
-                                const currentQty = quantities[key] || 1;
+                                const currentQty = Math.min(remainingQty || 1, quantities[key] || 1);
 
                                 return (
                                     <div
@@ -296,12 +300,15 @@ export default function PartialReturnCreateDialog({ open, onOpenChange, order: i
                                                     <span>Variant: <span className="capitalize text-slate-700 font-medium">{it.variantName}</span></span>
                                                 )}
                                                 <span>Order Qty: <span className="text-slate-700 font-bold">{it.quantity}</span></span>
+                                                {alreadyReturned > 0 && (
+                                                    <span className="text-amber-700 font-semibold">Returned: {alreadyReturned} | Returnable: {remainingQty}</span>
+                                                )}
                                                 <span>Price: <span className="text-slate-700 font-bold">&#x20B9;{it.price?.toLocaleString()}</span></span>
                                             </div>
 
                                             {isAlreadyReturned && (
                                                 <Badge className="mt-2 text-[10px] bg-amber-50 text-amber-700 border-amber-200 hover:bg-amber-50 animate-none">
-                                                    {it.returnStatus || "Requested"}
+                                                    {isPendingReturn ? "Pending Approval" : (it.returnStatus || "Fully Returned")}
                                                 </Badge>
                                             )}
                                         </div>
@@ -313,11 +320,11 @@ export default function PartialReturnCreateDialog({ open, onOpenChange, order: i
                                                 <Input
                                                     type="number"
                                                     min={1}
-                                                    max={it.quantity}
+                                                    max={remainingQty}
                                                     value={currentQty}
                                                     onChange={(e) => {
                                                         const val = parseInt(e.target.value) || 1;
-                                                        const nextVal = Math.max(1, Math.min(it.quantity, val));
+                                                        const nextVal = Math.max(1, Math.min(remainingQty, val));
                                                         setQuantities(prev => ({ ...prev, [key]: nextVal }));
                                                     }}
                                                     className="w-16 h-8 text-center font-bold border-slate-200 focus:border-indigo-400 rounded-lg text-sm p-1 bg-white"

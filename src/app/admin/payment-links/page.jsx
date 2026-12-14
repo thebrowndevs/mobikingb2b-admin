@@ -1,17 +1,18 @@
 "use client"
 
-import React from 'react'
+import React, { useState, useMemo } from 'react'
 import InnerDashboardLayout from '@/components/dashboard/InnerDashboardLayout'
 import { useOrders } from '@/hooks/useOrders'
 import { Card, CardContent } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Separator } from '@/components/ui/separator'
+import { Input } from '@/components/ui/input'
 import { FaLink, FaRupeeSign } from 'react-icons/fa'
 import RefreshButton from '@/components/custom/RefreshButton'
 import PaymentSkeleton from './components/PaymentSkeleton'
 import { format } from 'date-fns'
 import { OrderViewDialog } from './components/OrderViewDialog'
-import { Eye, Mail, Phone, CalendarRange } from 'lucide-react'
+import { Eye, Mail, Phone, CalendarRange, Search, X, Hash } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import NotAuthorizedPage from '@/components/notAuthorized'
 
@@ -19,6 +20,47 @@ function Page() {
     const { getPaymentLinks, permissionsPayment: { canViewPayment } } = useOrders();
     const isLoading = getPaymentLinks.isLoading;
     const linksData = getPaymentLinks?.data?.data || [];
+    const [searchTerm, setSearchTerm] = useState('');
+    const [statusFilter, setStatusFilter] = useState('all');
+
+    const availableStatuses = useMemo(() => {
+        const set = new Set();
+        linksData.forEach((l) => {
+            if (l?.status) set.add(String(l.status).toLowerCase());
+        });
+        return Array.from(set);
+    }, [linksData]);
+
+    const filteredLinks = useMemo(() => {
+        const q = searchTerm.trim().toLowerCase();
+        return linksData.filter((link) => {
+            if (statusFilter !== 'all') {
+                const st = String(link?.status || '').toLowerCase();
+                if (st !== statusFilter) return false;
+            }
+            if (!q) return true;
+            const phone = String(link?.phoneNo || '').toLowerCase();
+            const orderId = String(link?.orderId?.orderId || '').toLowerCase();
+            const name = String(link?.name || '').toLowerCase();
+            const email = String(link?.email || '').toLowerCase();
+            const gatewayId = String(
+                link?.razorpayOrderId ||
+                link?.orderId?.razorpayOrderId ||
+                link?.phonepeOrderId ||
+                link?.orderId?.phonepeOrderId ||
+                ''
+            ).toLowerCase();
+            return (
+                phone.includes(q) ||
+                orderId.includes(q) ||
+                name.includes(q) ||
+                email.includes(q) ||
+                gatewayId.includes(q)
+            );
+        });
+    }, [linksData, searchTerm, statusFilter]);
+
+    const hasActiveFilters = searchTerm.trim().length > 0 || statusFilter !== 'all';
 
     if (!canViewPayment) return <NotAuthorizedPage />
 
@@ -47,16 +89,78 @@ function Page() {
                 </div>
             </div>
 
+            {/* Search & Status Filter Bar */}
+            <div className="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 mb-5">
+                <div className="relative flex-1 max-w-md">
+                    <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-400 pointer-events-none" />
+                    <Input
+                        type="text"
+                        placeholder="Search by mobile number, Order ID, or customer name..."
+                        value={searchTerm}
+                        onChange={(e) => setSearchTerm(e.target.value)}
+                        className="pl-9 pr-9 bg-white border-slate-200 focus-visible:ring-slate-900 rounded-xl h-10 text-sm"
+                    />
+                    {searchTerm && (
+                        <button
+                            type="button"
+                            onClick={() => setSearchTerm('')}
+                            className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5 rounded"
+                            aria-label="Clear search"
+                        >
+                            <X className="h-4 w-4" />
+                        </button>
+                    )}
+                </div>
+
+                <div className="flex items-center gap-3 flex-wrap">
+                    <select
+                        value={statusFilter}
+                        onChange={(e) => setStatusFilter(e.target.value)}
+                        className="h-10 rounded-xl border border-slate-200 bg-white px-3 text-xs font-semibold text-slate-700 capitalize focus:outline-none focus:ring-2 focus:ring-slate-900/10"
+                    >
+                        <option value="all">All Statuses</option>
+                        {availableStatuses.map((st) => (
+                            <option key={st} value={st} className="capitalize">
+                                {st}
+                            </option>
+                        ))}
+                    </select>
+
+                    {!isLoading && (
+                        <span className="text-xs font-medium text-slate-500">
+                            Showing {filteredLinks.length} of {linksData.length}
+                        </span>
+                    )}
+                </div>
+            </div>
+
             {isLoading ? (
                 <PaymentSkeleton />
             ) : (
                 <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-                    {linksData.length === 0 ? (
-                        <div className="col-span-full flex flex-col items-center justify-center p-12 bg-slate-50 rounded-2xl border border-dashed border-slate-200">
-                            <p className="text-sm text-slate-400 font-medium">No payment links found.</p>
+                    {filteredLinks.length === 0 ? (
+                        <div className="col-span-full flex flex-col items-center justify-center p-12 bg-slate-50 rounded-2xl border border-dashed border-slate-200 gap-3">
+                            <p className="text-sm text-slate-500 font-medium">
+                                {hasActiveFilters
+                                    ? 'No payment links match your search or filter.'
+                                    : 'No payment links found.'}
+                            </p>
+                            {hasActiveFilters && (
+                                <Button
+                                    variant="outline"
+                                    size="sm"
+                                    onClick={() => {
+                                        setSearchTerm('');
+                                        setStatusFilter('all');
+                                    }}
+                                    className="rounded-xl text-xs"
+                                >
+                                    Clear Filters
+                                </Button>
+                            )}
                         </div>
                     ) : (
-                        linksData.map((link) => (
+                        filteredLinks.map((link) => (
                             <Card key={link._id} className="relative overflow-hidden bg-white border border-slate-100 hover:border-slate-200/80 shadow-sm hover:shadow-md hover:-translate-y-0.5 transition-all duration-300 rounded-2xl p-5 flex flex-col group">
                                 <CardContent className="p-0 flex flex-col h-full">
                                     {/* Card Header: Client Details + Badges */}
@@ -102,6 +206,18 @@ function Page() {
                                             </div>
                                             <span className="font-extrabold text-slate-800 text-base">₹{link.amount}</span>
                                         </div>
+
+                                        {link.orderId?.orderId && (
+                                            <div className="flex items-center justify-between text-sm">
+                                                <div className="flex items-center gap-2 text-slate-500">
+                                                    <Hash className="text-slate-400 h-3.5 w-3.5" />
+                                                    <span className="font-medium text-xs">Order ID:</span>
+                                                </div>
+                                                <span className="font-mono font-bold text-slate-700 text-xs bg-slate-100 px-2 py-0.5 rounded-md">
+                                                    {link.orderId.orderId}
+                                                </span>
+                                            </div>
+                                        )}
 
                                         <div className="flex items-center justify-between text-sm">
                                             <span className="text-slate-500 font-medium text-xs">Order Status:</span>

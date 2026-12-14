@@ -89,6 +89,22 @@ export function OrderViewDialog({ order, children }) {
     const derivedRefundStatus = totalRefundedAmount > 0
         ? (remainingRefundableAmount <= 0 ? 'Success' : 'Partial')
         : order?.refundStatus
+
+    const hasAcceptedReturns = Boolean(
+        (order?.returnOrderRef && order.returnOrderRef.length > 0) ||
+        order?.items?.some(
+            (it) => Number(it?.returnQuantity || 0) > 0 && (it?.isReturned || ['Returned', 'Partially Returned'].includes(it?.returnStatus))
+        )
+    )
+
+    const { data: updatedInvoiceRes } = useQuery({
+        queryKey: ["order-updated-invoice-summary", order?._id],
+        queryFn: () => api.get(`/orders/${order._id}/invoice-data`).then(res => res.data?.data),
+        enabled: Boolean(dialogOpen && order?._id && order?.status === "Delivered" && hasAcceptedReturns),
+    })
+    const partialReturnRefundDue = Number(updatedInvoiceRes?.summary?.refundableAmount || 0)
+    const isCancelledOrRejected = order?.status === "Cancelled" || order?.status === "Rejected"
+    const canPartialReturnRefund = order?.status === "Delivered" && hasAcceptedReturns && partialReturnRefundDue > 0
     // console.log("Permist: ", canProcessRefund, onlyAdmin)
 
     // console.log(order)
@@ -562,9 +578,11 @@ export function OrderViewDialog({ order, children }) {
                             </Button>
                         }
 
-                        {(order?.status === "Cancelled" || order?.status === "Rejected") && hasUnrefundedPayments && (canProcessRefund || onlyAdmin()) && (
+                        {(isCancelledOrRejected || canPartialReturnRefund) && hasUnrefundedPayments && (canProcessRefund || onlyAdmin()) && (
                             <div className="flex flex-col gap-1">
-                                <p className='text-sm text-gray-500'>Refund Payment</p>
+                                <p className='text-sm text-gray-500'>
+                                    {canPartialReturnRefund ? `Partial Return Refund Due: ₹${partialReturnRefundDue.toLocaleString('en-IN')}` : 'Refund Payment'}
+                                </p>
                                 <div>
                                     <Button
                                         className="bg-indigo-600 hover:bg-indigo-700 text-white"
@@ -628,6 +646,7 @@ export function OrderViewDialog({ order, children }) {
                 open={refundDialogOpen}
                 onOpenChange={setRefundDialogOpen}
                 order={order}
+                maxRefundCap={isCancelledOrRejected ? null : (partialReturnRefundDue > 0 ? partialReturnRefundDue : null)}
             />
 
             <PartialReturnCreateDialog

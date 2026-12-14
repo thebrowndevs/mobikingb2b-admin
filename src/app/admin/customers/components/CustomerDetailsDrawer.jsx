@@ -46,7 +46,7 @@ const TABS = [
   { id: "business", label: "Business Details", icon: Building2 },
   { id: "addresses", label: "Shipping Addresses", icon: MapPin },
   { id: "orders", label: "Order History", icon: ShoppingBag },
-  { id: "quotations", label: "Order Requests", icon: FileText },
+  { id: "quotations", label: "Quotations", icon: FileText },
 ];
 
 /* ─────────────────────── HELPER COMPONENTS ─────────────────────── */
@@ -327,7 +327,7 @@ function QuotationsPanel({ user }) {
   }
 
   if (error) {
-    return <div className="text-xs text-red-500">Failed to load order requests.</div>;
+    return <div className="text-xs text-red-500">Failed to load quotations.</div>;
   }
 
   const quotesList = data?.quotations || [];
@@ -335,9 +335,9 @@ function QuotationsPanel({ user }) {
 
   return (
     <div className="space-y-4">
-      <SectionCard title="Order Requests (Quotations)" icon={FileText}>
+      <SectionCard title="Quotations" icon={FileText}>
         {quotesList.length === 0 ? (
-          <p className="text-xs text-slate-400 italic text-center py-4">No order requests found.</p>
+          <p className="text-xs text-slate-400 italic text-center py-4">No quotations found.</p>
         ) : (
           <div className="space-y-3">
             <div className="overflow-hidden rounded-lg border border-bdr2">

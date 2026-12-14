@@ -417,7 +417,7 @@ export default function QuotationDetailsPage() {
         return (
             <InnerDashboardLayout>
                 <div className="p-6">
-                    <p className="text-rose-500 font-bold">Order Request not found.</p>
+                    <p className="text-rose-500 font-bold">Quotation not found.</p>
                 </div>
             </InnerDashboardLayout>
         );
@@ -447,7 +447,7 @@ export default function QuotationDetailsPage() {
                     <Link href="/admin/quotations">
                         <Button variant="ghost" size="sm" className="hover:bg-slate-100 font-semibold gap-1 text-slate-500">
                             <ChevronLeft className="w-4 h-4" />
-                            Back to Order Requests
+                            Back to Quotations
                         </Button>
                     </Link>
                 </div>
@@ -1310,7 +1310,7 @@ export default function QuotationDetailsPage() {
                     <DialogHeader>
                         <DialogTitle className="flex items-center gap-1.5 text-rose-700">
                             <AlertTriangle className="w-5 h-5" />
-                            Reject Order Request
+                            Reject Quotation
                         </DialogTitle>
                     </DialogHeader>
                     <div className="flex flex-col gap-3 py-3">
