@@ -350,15 +350,17 @@ export default function Page() {
                     open={viewDrawerOpen}
                     onOpenChange={setViewDrawerOpen}
                     productId={selectedViewProductId}
+                    canEdit={canEdit}
                     onEdit={handleEditClick}
                     onUpdateStock={(p) => {
+                        if (!canEdit) return;
                         setSelectedStockProductId(p?._id || p);
                         setStockEditing(true);
                     }}
                 />
 
                 {/* Stock Update Dialog */}
-                {stockEditing && (
+                {canEdit && stockEditing && (
                     <StockUpdate
                         open={stockEditing}
                         onOpenChange={setStockEditing}
@@ -367,7 +369,7 @@ export default function Page() {
                 )}
 
                 {/* Bulk Upload Dialog */}
-                {bulkUploadOpen && (
+                {canAdd && bulkUploadOpen && (
                     <ProductBulkUploadDialog
                         open={bulkUploadOpen}
                         onOpenChange={setBulkUploadOpen}

@@ -9,9 +9,10 @@ import WebGroupsTab from './components/WebGroupsTab';
 import NotAuthorizedPage from '@/components/notAuthorized';
 import { Layout, Image as ImageIcon, Layers, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import toast from 'react-hot-toast';
 
 function Page() {
-    const { websiteHomeQuery, updateWebsiteHome, permissions: { canView } } = useWebsiteLayout();
+    const { websiteHomeQuery, updateWebsiteHome, permissions: { canView, canAdd, canEdit, canDelete } } = useWebsiteLayout();
     const [activeTab, setActiveTab] = useState('banners'); // 'banners' | 'categories' | 'groups'
 
     if (!canView) {
@@ -22,6 +23,10 @@ function Page() {
     const layoutData = websiteHomeQuery.data || {};
 
     const handleSave = async (updatedFields) => {
+        if (!canEdit) {
+            toast.error("You don't have permission to edit website layout");
+            return;
+        }
         try {
             await updateWebsiteHome.mutateAsync(updatedFields);
         } catch (err) {
@@ -79,6 +84,9 @@ function Page() {
                                 layout={layoutData}
                                 onSave={handleSave}
                                 isSaving={updateWebsiteHome.isPending}
+                                canAdd={canAdd}
+                                canEdit={canEdit}
+                                canDelete={canDelete}
                             />
                         )}
 
@@ -87,6 +95,7 @@ function Page() {
                                 layout={layoutData}
                                 onSave={handleSave}
                                 isSaving={updateWebsiteHome.isPending}
+                                canEdit={canEdit}
                             />
                         )}
 
@@ -95,6 +104,9 @@ function Page() {
                                 layout={layoutData}
                                 onSave={handleSave}
                                 isSaving={updateWebsiteHome.isPending}
+                                canAdd={canAdd}
+                                canEdit={canEdit}
+                                canDelete={canDelete}
                             />
                         )}
                     </div>

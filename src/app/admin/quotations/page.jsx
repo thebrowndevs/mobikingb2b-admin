@@ -1,6 +1,7 @@
 'use client'
 import React, { useState, useEffect } from 'react'
 import InnerDashboardLayout from '@/components/dashboard/InnerDashboardLayout'
+import NotAuthorizedPage from '@/components/notAuthorized'
 import { useQuotations } from '@/hooks/useQuotations'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -83,15 +84,7 @@ export default function QuotationsListPage() {
     const totalPages = pagination.totalPages || 1
     const paginationRange = getPaginationRange(currentPage, totalPages)
 
-    if (!permissions.canView) {
-        return (
-            <InnerDashboardLayout>
-                <div className="flex h-[60vh] items-center justify-center">
-                    <p className="text-lg font-semibold text-slate-500">You are not authorized to view this page.</p>
-                </div>
-            </InnerDashboardLayout>
-        );
-    }
+    if (!permissions?.canView) return <NotAuthorizedPage />
 
     return (
         <InnerDashboardLayout>
@@ -205,7 +198,11 @@ export default function QuotationsListPage() {
                                                     </div>
                                                 </td>
                                                 <td className="py-4 px-6 text-center">
-                                                    <CallAttemptDialog quotation={q} type="quotation" />
+                                                    {permissions?.canEdit ? (
+                                                        <CallAttemptDialog quotation={q} type="quotation" />
+                                                    ) : (
+                                                        <span className="text-xs text-slate-400">{q.callAttempts?.length || 0}</span>
+                                                    )}
                                                 </td>
                                                 <td className="py-4 px-6 text-slate-500">
                                                     {q.createdAt ? format(new Date(q.createdAt), 'dd MMM yyyy, hh:mm a') : '-'}

@@ -122,9 +122,11 @@ function BusinessPanel({ user, onEdit }) {
           <h3 className="text-sm font-bold text-slate-800">Business Details Not Found</h3>
           <p className="text-xs text-slate-500 mt-1 max-w-sm">This customer has not started the B2B verification onboarding. Please add business details now to verify.</p>
         </div>
-        <Button onClick={() => onEdit(user)} className="bg-indigo-650 hover:bg-indigo-700 text-white font-bold text-xs">
-          Add Details Now
-        </Button>
+        {onEdit && (
+          <Button onClick={() => onEdit(user)} className="bg-indigo-650 hover:bg-indigo-700 text-white font-bold text-xs">
+            Add Details Now
+          </Button>
+        )}
       </div>
     );
   }
@@ -426,7 +428,7 @@ const hasCompleteBusinessDetails = (business) => {
 };
 
 export default function CustomerDetailsDrawer({ open, onOpenChange, userId, onEdit }) {
-  const { getSingleUserQuery, approveCustomerBusiness } = useUsers();
+  const { getSingleUserQuery, approveCustomerBusiness, permissions: { canEdit } = {} } = useUsers();
   const [activeTab, setActiveTab] = useState("overview");
 
   // Rejection dialog input
@@ -463,7 +465,7 @@ export default function CustomerDetailsDrawer({ open, onOpenChange, userId, onEd
       case "overview":
         return <OverviewPanel user={user} />;
       case "business":
-        return <BusinessPanel user={user} onEdit={onEdit} />;
+        return <BusinessPanel user={user} onEdit={canEdit ? onEdit : null} />;
       case "addresses":
         return <AddressesPanel user={user} />;
       case "orders":
@@ -504,7 +506,7 @@ export default function CustomerDetailsDrawer({ open, onOpenChange, userId, onEd
               </div>
 
               {/* Action buttons inside header */}
-              {user && (
+              {user && canEdit && (
                 <div className="flex items-center gap-2 shrink-0 mr-6">
                   {user.business?.active && !user.business?.isApproved && hasCompleteBusinessDetails(user.business) && (
                     <>

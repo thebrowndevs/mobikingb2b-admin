@@ -25,6 +25,7 @@ import ActivityLogDrawer from '@/components/ActivityLogDrawer'
 import { PhoneCall, Clock, Lock } from 'lucide-react'
 import { usePermissions } from '@/hooks/usePermissions'
 import { Resources } from '@/lib/permissions'
+import NotAuthorizedPage from '@/components/notAuthorized'
 
 const STATUS_CLASSES = {
     New: 'bg-blue-100 text-blue-800 border-blue-200',
@@ -52,8 +53,9 @@ export default function QuotationDetailsPage() {
         permissions
     } = useQuotations()
 
-    const { checkEdit, onlyAdmin } = usePermissions()
+    const { checkView, checkEdit, onlyAdmin } = usePermissions()
     const isAdmin = onlyAdmin()
+    const canView = checkView(Resources.QUOTATIONS)
     const canEdit = checkEdit(Resources.QUOTATIONS)
 
     const { data: quotation, isLoading, refetch } = getSingleQuotation(quotationId)
@@ -403,14 +405,8 @@ export default function QuotationDetailsPage() {
         );
     }
 
-    if (!permissions.canView) {
-        return (
-            <InnerDashboardLayout>
-                <div className="flex h-[60vh] items-center justify-center">
-                    <p className="text-lg font-semibold text-slate-500">You are not authorized to view this page.</p>
-                </div>
-            </InnerDashboardLayout>
-        );
+    if (!canView && !permissions?.canView) {
+        return <NotAuthorizedPage />;
     }
 
     if (!quotation) {
@@ -473,7 +469,7 @@ export default function QuotationDetailsPage() {
 
                     {/* Action buttons */}
                     <div className="flex flex-wrap gap-2">
-                        {isActionable && (
+                        {isActionable && (isAdmin || canEdit) && !quotation?.isLocked && (
                             <>
                                 {quotation.status !== 'Accepted' && (
                                     <LoaderButton
@@ -506,7 +502,7 @@ export default function QuotationDetailsPage() {
                         )}
 
                         {/* Booking actions */}
-                        {quotation.status === 'Accepted' && (
+                        {quotation.status === 'Accepted' && (isAdmin || canEdit) && !quotation?.isLocked && (
                             <>
                                 <Button
                                     onClick={() => setBookingDialogOpen(true)}
@@ -557,7 +553,7 @@ export default function QuotationDetailsPage() {
                                     <User className="w-5 h-5 text-slate-500" />
                                     Customer Details
                                 </CardTitle>
-                                {isActionable && (
+                                {isActionable && (isAdmin || canEdit) && !quotation?.isLocked && (
                                     <Button
                                         variant="outline"
                                         size="sm"
@@ -1037,7 +1033,9 @@ export default function QuotationDetailsPage() {
                                     <PhoneCall className="h-4 w-4 text-emerald-600" />
                                     Call Attempts ({quotation.callAttempts?.noOfAttempts || 0}/3)
                                 </CardTitle>
-                                <CallAttemptDialog quotation={quotation} type="quotation" />
+                                {(isAdmin || canEdit) && (
+                                    <CallAttemptDialog quotation={quotation} type="quotation" />
+                                )}
                             </CardHeader>
                             <CardContent className="pt-4 text-xs space-y-3">
                                 {(!quotation.callAttempts?.history || quotation.callAttempts.history.length === 0) ? (

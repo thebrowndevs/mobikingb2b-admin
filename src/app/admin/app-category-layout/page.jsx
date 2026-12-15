@@ -14,7 +14,7 @@ import { cn } from '@/lib/utils';
 import toast from 'react-hot-toast';
 
 function Page() {
-    const { categoryPageAdminQuery, updateCategoryPageAdmin } = useAppCategoryPage();
+    const { categoryPageAdminQuery, updateCategoryPageAdmin, permissions: { canView, canAdd, canEdit, canDelete } = {} } = useAppCategoryPage();
     const { groupsQuery } = useGroups();
 
     const { data: categoryPageData, isLoading: isLayoutLoading } = categoryPageAdminQuery;
@@ -31,11 +31,15 @@ function Page() {
     }, [categoryPageData]);
 
     const handleSaveLayout = () => {
-        if (updateCategoryPageAdmin.isPending) return;
+        if (!canEdit || updateCategoryPageAdmin.isPending) return;
         updateCategoryPageAdmin.mutate({
             groups: assignedGroups.map(g => g._id || g)
         });
     };
+
+    if (!canView) {
+        return <NotAuthorizedPage />;
+    }
 
     const isGroupAssigned = (groupId) => assignedGroups.some(g => (g._id || g) === groupId);
 
@@ -56,19 +60,21 @@ function Page() {
                     <p className="text-sm text-slate-500 font-medium">Configure the sequence and groups rendered in the App Category Page.</p>
                 </div>
                 <div className="flex items-center gap-4">
-                    <Button
-                        type="button"
-                        onClick={handleSaveLayout}
-                        disabled={updateCategoryPageAdmin.isPending}
-                        className="bg-primary-btn hover:bg-primary-btn-hover text-primary-btn-text shadow-none font-semibold text-xs h-9"
-                    >
-                        {updateCategoryPageAdmin.isPending ? (
-                            <Loader2 className="animate-spin h-4 w-4 mr-1.5" />
-                        ) : (
-                            <Save size={14} className="mr-1.5" />
-                        )}
-                        Save Layout
-                    </Button>
+                    {canEdit && (
+                        <Button
+                            type="button"
+                            onClick={handleSaveLayout}
+                            disabled={updateCategoryPageAdmin.isPending}
+                            className="bg-primary-btn hover:bg-primary-btn-hover text-primary-btn-text shadow-none font-semibold text-xs h-9"
+                        >
+                            {updateCategoryPageAdmin.isPending ? (
+                                <Loader2 className="animate-spin h-4 w-4 mr-1.5" />
+                            ) : (
+                                <Save size={14} className="mr-1.5" />
+                            )}
+                            Save Layout
+                        </Button>
+                    )}
                 </div>
             </div>
 
@@ -85,14 +91,16 @@ function Page() {
                                 Assigned App Category Groups ({assignedGroups.length})
                             </h3>
                         </div>
-                        <Button
-                            onClick={() => setIsAddGroupOpen(true)}
-                            size="sm"
-                            variant="outline"
-                            className="h-8 text-xs border-bdr2 bg-white font-semibold text-slate-700 hover:bg-slate-50 shadow-none shrink-0"
-                        >
-                            <Plus size={14} className="mr-1" /> Add Group to App Category Page
-                        </Button>
+                        {(canAdd || canEdit) && (
+                            <Button
+                                onClick={() => setIsAddGroupOpen(true)}
+                                size="sm"
+                                variant="outline"
+                                className="h-8 text-xs border-bdr2 bg-white font-semibold text-slate-700 hover:bg-slate-50 shadow-none shrink-0"
+                            >
+                                <Plus size={14} className="mr-1" /> Add Group to App Category Page
+                            </Button>
+                        )}
                     </div>
 
                     {assignedGroups.length === 0 ? (
@@ -123,14 +131,16 @@ function Page() {
                                             </div>
                                         </div>
 
-                                        <Button
-                                            variant="ghost"
-                                            size="icon"
-                                            onClick={() => removeGroupFromLayout(group._id)}
-                                            className="h-8 w-8 text-red-600 hover:bg-red-50 rounded-lg shrink-0"
-                                        >
-                                            <X size={15} />
-                                        </Button>
+                                        {(canDelete || canEdit) && (
+                                            <Button
+                                                variant="ghost"
+                                                size="icon"
+                                                onClick={() => removeGroupFromLayout(group._id)}
+                                                className="h-8 w-8 text-red-600 hover:bg-red-50 rounded-lg shrink-0"
+                                            >
+                                                <X size={15} />
+                                            </Button>
+                                        )}
                                     </Reorder.Item>
                                 ))}
                             </Reorder.Group>

@@ -191,8 +191,9 @@ export default function GroupsTable({
                                         <div className="flex justify-center">
                                             <Switch
                                                 checked={group.active}
-                                                disabled={updateGroupStatus.isPending}
+                                                disabled={!canEdit || updateGroupStatus.isPending}
                                                 onCheckedChange={async checked => {
+                                                    if (!canEdit) return;
                                                     const toastId = toast.loading('Updating status…');
                                                     try {
                                                         await updateGroupStatus.mutateAsync({ id: group._id, data: { active: checked } });

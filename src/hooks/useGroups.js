@@ -9,10 +9,10 @@ export const useGroups = () => {
     const { checkView, checkAdd, checkEdit, checkDelete } = usePermissions()
 
     // Permissions
-    const canView = checkView(Resources.PRODUCT_GROUPS)
-    const canAdd = checkAdd(Resources.PRODUCT_GROUPS)
-    const canEdit = checkEdit(Resources.PRODUCT_GROUPS)
-    const canDelete = checkDelete(Resources.PRODUCT_GROUPS)
+    const canView = checkView(Resources.DESIGN_STUDIO)
+    const canAdd = checkAdd(Resources.DESIGN_STUDIO)
+    const canEdit = checkEdit(Resources.DESIGN_STUDIO)
+    const canDelete = checkDelete(Resources.DESIGN_STUDIO)
 
     // Get all SubCategories
     const groupsQuery = useQuery({

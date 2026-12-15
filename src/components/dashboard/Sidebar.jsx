@@ -60,7 +60,15 @@ export default function Sidebar({ isOpen, setIsSidebarOpen }) {
         return false;
     }
 
-    const allowedLinks = ADMIN_SIDEBAR_LINKS.filter(link => can(link.key.startsWith("reports-") ? "reports" : link.key, 'view'));
+    const resolvePermissionKey = (key) => {
+        if (key.startsWith("reports-")) return "reports";
+        if (key === "websiteLayout" || key === "appLayout" || key === "appCategoryLayout") {
+            return "home-layout";
+        }
+        return key;
+    };
+
+    const allowedLinks = ADMIN_SIDEBAR_LINKS.filter(link => can(resolvePermissionKey(link.key), 'view'));
 
     function onLinkClick() {
         setIsSidebarOpen(false);

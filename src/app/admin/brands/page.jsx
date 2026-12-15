@@ -1,5 +1,6 @@
 "use client"
 import InnerDashboardLayout from '@/components/dashboard/InnerDashboardLayout'
+import NotAuthorizedPage from '@/components/notAuthorized'
 import { useBrands } from '@/hooks/useBrands';
 import React, { useState, useEffect } from 'react'
 import BrandsListView from './components/BrandsListView';
@@ -91,7 +92,12 @@ function page() {
     const [selectedBrand, setSelectedBrand] = useState();
     const [image, setImage] = useState(null);
 
-    const { brandsAdminPaginationQuery, createBrand, updateBrand } = useBrands();
+    const {
+        brandsAdminPaginationQuery,
+        createBrand,
+        updateBrand,
+        permissions: { canView, canAdd, canEdit } = {},
+    } = useBrands();
 
     const paginatedBrandsQuery = brandsAdminPaginationQuery({
         page,
@@ -120,6 +126,7 @@ function page() {
     } = updateBrand;
 
     const handleAddClick = () => {
+        if (!canAdd) return;
         resetCreate();
         resetUpdate();
         setImage(null);
@@ -128,12 +135,15 @@ function page() {
     };
 
     const handleEditClick = (brand) => {
+        if (!canEdit) return;
         resetCreate();
         resetUpdate();
         setSelectedBrand(brand);
         setImage(brand?.image);
         setIsDialogOpen(true);
     };
+
+    if (!canView) return <NotAuthorizedPage />;
 
     return (
         <InnerDashboardLayout>
@@ -142,12 +152,14 @@ function page() {
                     <h1 className="text-primary font-bold text-3xl tracking-tighter">Brands</h1>
                     <p className="text-sm text-slate-500 font-medium">Manage corporate manufacturing brands and trademark labels</p>
                 </div>
-                <Button
-                    onClick={handleAddClick}
-                    className="shrink-0 bg-primary-btn hover:bg-primary-btn-hover text-primary-btn-text shadow-none font-semibold text-xs h-9"
-                >
-                    <CirclePlus className="mr-1.5 h-4 w-4" /> Add New
-                </Button>
+                {canAdd && (
+                    <Button
+                        onClick={handleAddClick}
+                        className="shrink-0 bg-primary-btn hover:bg-primary-btn-hover text-primary-btn-text shadow-none font-semibold text-xs h-9"
+                    >
+                        <CirclePlus className="mr-1.5 h-4 w-4" /> Add New
+                    </Button>
+                )}
             </div>
 
             <div className="flex flex-col md:flex-row justify-between items-stretch md:items-center gap-3 mb-5 mt-4 w-full">
@@ -216,6 +228,7 @@ function page() {
             <BrandsListView
                 brands={brandsList}
                 onEdit={handleEditClick}
+                canEdit={canEdit}
                 isLoading={paginatedBrandsQuery.isLoading}
                 error={paginatedBrandsQuery.error}
                 page={page}

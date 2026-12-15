@@ -6,6 +6,7 @@ import PolicyTable from './components/PolicyTable';
 import PrivacyForm from './components/PrivacyForm';
 import { usePolicies } from '@/hooks/usePolicies';
 import TableSkeleton from '@/components/custom/TableSkeleton';
+import NotAuthorizedPage from '@/components/notAuthorized';
 
 function page() {
     const { policyQuery, createPolicy, updatePolicy, permissions: {
@@ -18,6 +19,8 @@ function page() {
     const [selectedPolicy, setSelectedPolicy] = useState(null);
 
     const policies = policyQuery?.data?.data || [];
+
+    if (!canView) return <NotAuthorizedPage />;
 
     return (
         <InnerDashboardLayout>
@@ -40,15 +43,16 @@ function page() {
                 }
             </div>
 
-            {canView &&
-                policyQuery.isLoading ?
+            {policyQuery.isLoading ? (
                 <TableSkeleton />
-                : <PolicyTable
+            ) : (
+                <PolicyTable
                     policies={policies}
                     setSelected={setSelectedPolicy}
                     openForm={setPolicyForm}
+                    canEdit={canEdit}
                 />
-            }
+            )}
 
             <PrivacyForm
                 open={policyForm}

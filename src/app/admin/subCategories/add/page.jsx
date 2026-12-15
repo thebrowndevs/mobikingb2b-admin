@@ -5,10 +5,13 @@ import InnerDashboardLayout from '@/components/dashboard/InnerDashboardLayout';
 import { useSubCategories } from '@/hooks/useSubCategories';
 import { useRouter } from 'next/navigation';
 import SubCategoryForm from '../components/SubCategoryForm';
+import NotAuthorizedPage from '@/components/notAuthorized';
 
 function page() {
     const router = useRouter()
-    const { createSubCategory } = useSubCategories()
+    const { createSubCategory, permissions: { canAdd } = {} } = useSubCategories()
+
+    if (!canAdd) return <NotAuthorizedPage />
 
     const handleSubmit = async (data) => {
         await createSubCategory.mutateAsync(data)

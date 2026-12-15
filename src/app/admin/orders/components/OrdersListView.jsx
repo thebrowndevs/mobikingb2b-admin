@@ -200,7 +200,7 @@ export default function OrdersListView({ error, orders = [], canEdit, orderType 
                                                 )}
                                             </p>
 
-                                            {!abandoned &&
+                                            {!abandoned && canEdit &&
                                                 <div className='px-1 py-1 bg-gray-100 text-gray-500 border border-gray-300 rounded-md cursor-pointer'
                                                     onClick={() => {
                                                         setSelectedOrder(o)

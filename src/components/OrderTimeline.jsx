@@ -5,7 +5,7 @@ import { format } from 'date-fns'
 import CallAttemptDialog from './CallAttemptDialog'
 import { PhoneCall, Clock, CheckCircle2 } from 'lucide-react'
 
-export default function OrderTimeline({ order }) {
+export default function OrderTimeline({ order, canEdit = false }) {
     if (!order) return null
 
     const noOfAttempts = order?.callAttempts?.noOfAttempts || 0
@@ -34,7 +34,7 @@ export default function OrderTimeline({ order }) {
                         Call Attempts Details ({noOfAttempts}/3)
                     </h3>
                 </div>
-                <CallAttemptDialog order={order} />
+                {canEdit && <CallAttemptDialog order={order} />}
             </div>
 
             {sortedHistory.length === 0 ? (

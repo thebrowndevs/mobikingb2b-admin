@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button';
 import { Pencil, FolderEdit } from 'lucide-react';
 import GroupSubCategoriesSheet from '../../design-studio/components/GroupSubCategoriesSheet';
 
-function WebCategoriesTab({ layout, onSave, isSaving }) {
+function WebCategoriesTab({ layout, onSave, isSaving, canEdit }) {
     const [sheetOpen, setSheetOpen] = useState(false);
 
     const categoriesList = layout?.movingCategories || [];
@@ -26,12 +26,14 @@ function WebCategoriesTab({ layout, onSave, isSaving }) {
                     <h3 className="text-base font-bold text-slate-800">Home Moving Categories ({categoriesList.length})</h3>
                     <p className="text-xs text-slate-500">Configure highlighted category circle-links shown on the homepage.</p>
                 </div>
-                <Button
-                    onClick={() => setSheetOpen(true)}
-                    className="bg-primary-btn hover:bg-primary-btn-hover text-primary-btn-text shadow-none font-semibold text-xs h-9"
-                >
-                    <FolderEdit size={14} className="mr-1.5" /> Configure Categories
-                </Button>
+                {canEdit && (
+                    <Button
+                        onClick={() => setSheetOpen(true)}
+                        className="bg-primary-btn hover:bg-primary-btn-hover text-primary-btn-text shadow-none font-semibold text-xs h-9"
+                    >
+                        <FolderEdit size={14} className="mr-1.5" /> Configure Categories
+                    </Button>
+                )}
             </div>
 
             {categoriesList.length === 0 ? (

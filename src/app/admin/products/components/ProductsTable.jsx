@@ -115,21 +115,25 @@ export default function ProductsListView({
 
                             {/* Stock Update button */}
                             <TableCell className="align-middle text-center">
-                                <div
-                                    className="inline-flex cursor-pointer"
-                                    onClick={(e) => {
-                                        e.stopPropagation();
-                                        setSelectedProduct(product._id);
-                                        setStockEditing(true);
-                                    }}
-                                >
-                                    <Badge
-                                        className="font-bold shadow-none rounded-md px-2 py-1 border border-slate-200 bg-white hover:bg-indigo-50 hover:border-indigo-300 hover:text-indigo-700 text-slate-700 gap-1 cursor-pointer transition-colors"
-                                        variant="outline"
+                                {canEdit ? (
+                                    <div
+                                        className="inline-flex cursor-pointer"
+                                        onClick={(e) => {
+                                            e.stopPropagation();
+                                            setSelectedProduct(product._id);
+                                            setStockEditing(true);
+                                        }}
                                     >
-                                        <RefreshCw size={9} /> Update
-                                    </Badge>
-                                </div>
+                                        <Badge
+                                            className="font-bold shadow-none rounded-md px-2 py-1 border border-slate-200 bg-white hover:bg-indigo-50 hover:border-indigo-300 hover:text-indigo-700 text-slate-700 gap-1 cursor-pointer transition-colors"
+                                            variant="outline"
+                                        >
+                                            <RefreshCw size={9} /> Update
+                                        </Badge>
+                                    </div>
+                                ) : (
+                                    <span className="text-slate-400 text-xs">—</span>
+                                )}
                             </TableCell>
 
                             {/* Active Status Toggle */}
@@ -137,7 +141,9 @@ export default function ProductsListView({
                                 <div className="flex justify-center">
                                     <Switch
                                         checked={product.active}
+                                        disabled={!canEdit}
                                         onCheckedChange={async (checked) => {
+                                            if (!canEdit) return;
                                             const toastId = toast.loading('Updating status…');
                                             try {
                                                 await updateProductStatus.mutateAsync({

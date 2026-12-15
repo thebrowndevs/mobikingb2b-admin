@@ -32,7 +32,7 @@ function BusinessStatusBadge({ business }) {
  *  - onVerify: async function ({ id, action, rejectionReason }) => Promise – mutation trigger
  *  - isLoading (optional): boolean indicating verification request in progress
  */
-export default function BusinessVerificationCard({ user, onVerify, isLoading = false }) {
+export default function BusinessVerificationCard({ user, onVerify, isLoading = false, canEdit = false }) {
     const business = user?.business || {};
     const [showReject, setShowReject] = useState(false);
     const [rejectionReason, setRejectionReason] = useState('');
@@ -119,7 +119,7 @@ export default function BusinessVerificationCard({ user, onVerify, isLoading = f
             </CardContent>
             <CardFooter className="flex flex-col space-y-3 md:space-y-0 md:flex-row justify-end gap-2">
                 {/* Show actions only when not already approved */}
-                {!(business?.isApproved && business?.active) && (
+                {canEdit && !(business?.isApproved && business?.active) && (
                     <>
                         <Button
                             variant="outline"

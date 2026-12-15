@@ -21,7 +21,7 @@ function Page() {
         updateAppTab,
         deleteAppTab,
         reorderAppTabs,
-        permissions: { canView, canEdit }
+        permissions: { canView, canAdd, canEdit, canDelete }
     } = useAppLayout();
 
     const { groupsQuery } = useGroups();
@@ -159,15 +159,17 @@ function Page() {
                     <h1 className="text-primary font-bold text-3xl tracking-tighter">App Layout</h1>
                     <p className="text-sm text-slate-500 font-medium">Manage and configure app homepage tabs and nested layout group sequences.</p>
                 </div>
-                <Button
-                    onClick={() => {
-                        setEditingTab(null);
-                        setIsDrawerOpen(true);
-                    }}
-                    className="bg-primary-btn hover:bg-primary-btn-hover text-primary-btn-text shadow-none font-semibold text-xs h-9"
-                >
-                    <Plus size={16} className="mr-1" /> Add Home Tab
-                </Button>
+                {canAdd && (
+                    <Button
+                        onClick={() => {
+                            setEditingTab(null);
+                            setIsDrawerOpen(true);
+                        }}
+                        className="bg-primary-btn hover:bg-primary-btn-hover text-primary-btn-text shadow-none font-semibold text-xs h-9"
+                    >
+                        <Plus size={16} className="mr-1" /> Add Home Tab
+                    </Button>
+                )}
             </div>
 
             {isLoading ? (
@@ -215,32 +217,40 @@ function Page() {
                                                 {/* Active Switch */}
                                                 <Switch
                                                     checked={tab.active}
-                                                    onCheckedChange={() => handleToggleActive(tab._id, tab.active)}
+                                                    disabled={!canEdit}
+                                                    onCheckedChange={() => {
+                                                        if (!canEdit) return;
+                                                        handleToggleActive(tab._id, tab.active);
+                                                    }}
                                                     className="scale-90"
                                                 />
 
                                                 {/* Edit Button */}
-                                                <Button
-                                                    size="icon"
-                                                    variant="ghost"
-                                                    className="h-8 w-8 text-slate-500 hover:text-slate-800"
-                                                    onClick={() => {
-                                                        setEditingTab(tab);
-                                                        setIsDrawerOpen(true);
-                                                    }}
-                                                >
-                                                    <Pencil size={13} />
-                                                </Button>
+                                                {canEdit && (
+                                                    <Button
+                                                        size="icon"
+                                                        variant="ghost"
+                                                        className="h-8 w-8 text-slate-500 hover:text-slate-800"
+                                                        onClick={() => {
+                                                            setEditingTab(tab);
+                                                            setIsDrawerOpen(true);
+                                                        }}
+                                                    >
+                                                        <Pencil size={13} />
+                                                    </Button>
+                                                )}
 
                                                 {/* Delete Button */}
-                                                <Button
-                                                    size="icon"
-                                                    variant="ghost"
-                                                    className="h-8 w-8 text-red-650 hover:text-red-700 hover:bg-red-50"
-                                                    onClick={() => handleDeleteTab(tab._id)}
-                                                >
-                                                    <Trash2 size={13} />
-                                                </Button>
+                                                {canDelete && (
+                                                    <Button
+                                                        size="icon"
+                                                        variant="ghost"
+                                                        className="h-8 w-8 text-red-650 hover:text-red-700 hover:bg-red-50"
+                                                        onClick={() => handleDeleteTab(tab._id)}
+                                                    >
+                                                        <Trash2 size={13} />
+                                                    </Button>
+                                                )}
                                             </div>
                                         </Reorder.Item>
                                     );
@@ -265,14 +275,16 @@ function Page() {
                                             Groups inside "{activeTabObj?.name}" ({assignedGroups.length})
                                         </h3>
                                     </div>
-                                    <Button
-                                        onClick={() => setIsAddGroupOpen(true)}
-                                        size="sm"
-                                        variant="outline"
-                                        className="h-8 text-xs border-bdr2 bg-white font-semibold text-slate-700 hover:bg-slate-50 shadow-none shrink-0"
-                                    >
-                                        <Plus size={14} className="mr-1" /> Add Group
-                                    </Button>
+                                    {(canAdd || canEdit) && (
+                                        <Button
+                                            onClick={() => setIsAddGroupOpen(true)}
+                                            size="sm"
+                                            variant="outline"
+                                            className="h-8 text-xs border-bdr2 bg-white font-semibold text-slate-700 hover:bg-slate-50 shadow-none shrink-0"
+                                        >
+                                            <Plus size={14} className="mr-1" /> Add Group
+                                        </Button>
+                                    )}
                                 </div>
 
                                 {assignedGroups.length === 0 ? (
@@ -303,26 +315,30 @@ function Page() {
                                                         </div>
                                                     </div>
 
-                                                    <Button
-                                                        variant="ghost"
-                                                        size="icon"
-                                                        onClick={() => removeGroupFromTab(group._id)}
-                                                        className="h-8 w-8 text-red-650 hover:bg-red-50 rounded-lg shrink-0"
-                                                    >
-                                                        <X size={15} />
-                                                    </Button>
+                                                    {(canDelete || canEdit) && (
+                                                        <Button
+                                                            variant="ghost"
+                                                            size="icon"
+                                                            onClick={() => removeGroupFromTab(group._id)}
+                                                            className="h-8 w-8 text-red-650 hover:bg-red-50 rounded-lg shrink-0"
+                                                        >
+                                                            <X size={15} />
+                                                        </Button>
+                                                    )}
                                                 </Reorder.Item>
                                             ))}
                                         </Reorder.Group>
 
-                                        <div className="flex justify-end pt-4 border-t border-bdr2">
-                                            <Button
-                                                onClick={handleSaveGroupsSequence}
-                                                className="bg-primary-btn hover:bg-primary-btn-hover text-primary-btn-text shadow-none font-semibold text-xs h-9"
-                                            >
-                                                <Save size={14} className="mr-1.5" /> Save Groups Sequence
-                                            </Button>
-                                        </div>
+                                        {canEdit && (
+                                            <div className="flex justify-end pt-4 border-t border-bdr2">
+                                                <Button
+                                                    onClick={handleSaveGroupsSequence}
+                                                    className="bg-primary-btn hover:bg-primary-btn-hover text-primary-btn-text shadow-none font-semibold text-xs h-9"
+                                                >
+                                                    <Save size={14} className="mr-1.5" /> Save Groups Sequence
+                                                </Button>
+                                            </div>
+                                        )}
                                     </div>
                                 )}
                             </>

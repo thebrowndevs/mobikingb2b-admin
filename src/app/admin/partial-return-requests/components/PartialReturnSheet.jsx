@@ -548,32 +548,34 @@ export default function PartialReturnSheet({ open, onOpenChange, request: _reque
                                     </div>
 
                                     {/* Reply Input Box */}
-                                    <div className="p-2.5 bg-white border-t border-slate-100 flex gap-2 items-center">
-                                        <Input
-                                            placeholder="Type a message to customer..."
-                                            value={message}
-                                            onChange={(e) => setMessage(e.target.value)}
-                                            onKeyDown={(e) => {
-                                                if (e.key === "Enter" && !e.shiftKey) {
-                                                    e.preventDefault();
-                                                    handleSendMessage();
-                                                }
-                                            }}
-                                            className="text-xs border-slate-200 bg-slate-50 flex-1 rounded-xl"
-                                        />
-                                        <Button
-                                            size="sm"
-                                            onClick={handleSendMessage}
-                                            disabled={sendReply.isLoading || !message.trim()}
-                                            className="shrink-0 h-9 px-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl shadow-sm"
-                                        >
-                                            {sendReply.isLoading ? (
-                                                <Loader2 className="w-4 h-4 animate-spin" />
-                                            ) : (
-                                                <Send className="w-4 h-4" />
-                                            )}
-                                        </Button>
-                                    </div>
+                                    {canEdit && (
+                                        <div className="p-2.5 bg-white border-t border-slate-100 flex gap-2 items-center">
+                                            <Input
+                                                placeholder="Type a message to customer..."
+                                                value={message}
+                                                onChange={(e) => setMessage(e.target.value)}
+                                                onKeyDown={(e) => {
+                                                    if (e.key === "Enter" && !e.shiftKey) {
+                                                        e.preventDefault();
+                                                        handleSendMessage();
+                                                    }
+                                                }}
+                                                className="text-xs border-slate-200 bg-slate-50 flex-1 rounded-xl"
+                                            />
+                                            <Button
+                                                size="sm"
+                                                onClick={handleSendMessage}
+                                                disabled={sendReply.isLoading || !message.trim()}
+                                                className="shrink-0 h-9 px-3 bg-indigo-600 hover:bg-indigo-700 text-white rounded-xl shadow-sm"
+                                            >
+                                                {sendReply.isLoading ? (
+                                                    <Loader2 className="w-4 h-4 animate-spin" />
+                                                ) : (
+                                                    <Send className="w-4 h-4" />
+                                                )}
+                                            </Button>
+                                        </div>
+                                    )}
                                 </div>
                             </div>
                         </div>

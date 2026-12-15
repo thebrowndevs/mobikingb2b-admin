@@ -3,17 +3,30 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import localApi from '@/lib/localApi';
 import { toast } from 'react-hot-toast';
-import { Actions, checkPermission, Resources } from '@/lib/permissions';
-import { useAuthStore } from '@/store/useAuthStore';
+import { Resources } from '@/lib/permissions';
+import { usePermissions } from './usePermissions';
 
 export const useImages = () => {
-    const { user } = useAuthStore()
     const queryClient = useQueryClient();
+    const { checkView, checkAdd, checkEdit, checkDelete } = usePermissions();
 
-    // Check permissions
-    const canView = checkPermission(user, Resources.MEDIA, Actions.VIEW)
-    const canAdd = checkPermission(user, Resources.MEDIA, Actions.ADD)
-    const canDelete = checkPermission(user, Resources.MEDIA, Actions.DELETE)
+    // Check permissions (allow media picker for employees with catalog/layout/blog permissions too)
+    const canView =
+        checkView(Resources.MEDIA) ||
+        checkView(Resources.PRODUCTS) ||
+        checkView(Resources.CATEGORIES) ||
+        checkView(Resources.SUB_CATEGORIES) ||
+        checkView(Resources.BRANDS) ||
+        checkView(Resources.HOME_LAYOUT) ||
+        checkView(Resources.BLOGS);
+    const canAdd =
+        checkAdd(Resources.MEDIA) ||
+        checkAdd(Resources.PRODUCTS) ||
+        checkAdd(Resources.CATEGORIES) ||
+        checkAdd(Resources.BRANDS) ||
+        checkEdit(Resources.HOME_LAYOUT) ||
+        checkAdd(Resources.BLOGS);
+    const canDelete = checkDelete(Resources.MEDIA);
 
     const imagesQuery = useQuery({
         queryKey: ['images'],

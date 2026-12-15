@@ -5,6 +5,9 @@ import toast from "react-hot-toast";
 import LoaderButton from "@/components/custom/LoaderButton";
 import MigrationProgressDialog from "./components/MigrationProgressDialog";
 import { useAuthStore } from "@/store/useAuthStore";
+import { usePermissions } from "@/hooks/usePermissions";
+import { Resources } from "@/lib/permissions";
+import NotAuthorizedPage from "@/components/notAuthorized";
 
 const getAdminToken = () => {
     try {
@@ -20,6 +23,9 @@ const getAdminToken = () => {
 };
 
 export default function SettingsPage() {
+    const { checkView, checkEdit } = usePermissions();
+    const canView = checkView(Resources.SETTINGS);
+    const canEdit = checkEdit(Resources.SETTINGS);
     const [loading, setLoading] = useState(true);
     const [saving, setSaving] = useState(false);
     const [isMigrationOpen, setIsMigrationOpen] = useState(false);
@@ -102,6 +108,10 @@ export default function SettingsPage() {
 
     async function handleSave(e) {
         e.preventDefault();
+        if (!canEdit) {
+            toast.error("You don't have permission to edit settings");
+            return;
+        }
         setSaving(true);
         try {
             const token = getAdminToken();
@@ -189,6 +199,10 @@ export default function SettingsPage() {
         } finally {
             setSaving(false);
         }
+    }
+
+    if (!canView) {
+        return <NotAuthorizedPage />;
     }
 
     if (loading) {
@@ -496,15 +510,17 @@ export default function SettingsPage() {
                 </div>
 
                 {/* Save Button */}
-                <div className="flex justify-end pt-2">
-                    <LoaderButton
-                        type="submit"
-                        className="bg-primary-btn text-primary-btn-text font-semibold hover:bg-primary-btn-hover px-6 py-2.5 rounded-lg shadow-none transition-all duration-200"
-                        isLoading={saving}
-                    >
-                        Save Configuration
-                    </LoaderButton>
-                </div>
+                {canEdit && (
+                    <div className="flex justify-end pt-2">
+                        <LoaderButton
+                            type="submit"
+                            className="bg-primary-btn text-primary-btn-text font-semibold hover:bg-primary-btn-hover px-6 py-2.5 rounded-lg shadow-none transition-all duration-200"
+                            isLoading={saving}
+                        >
+                            Save Configuration
+                        </LoaderButton>
+                    </div>
+                )}
             </form>
 
             {/* Smart Product Migration Dialog */}

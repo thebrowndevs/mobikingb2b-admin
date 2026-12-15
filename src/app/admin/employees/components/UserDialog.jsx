@@ -21,22 +21,19 @@ import PasswordDialog from "./PasswordDialog";
 const permissionSections = [
     { id: 'dashboard', name: 'Dashboard' },
     { id: 'pos', name: 'POS' },
-    { id: 'posOrders', name: 'POS Orders' },
-    { id: 'manual-order', name: 'Manual Order' },
     { id: 'orders', name: 'Orders' },
     { id: 'quotations', name: 'Quotations' },
-    { id: 'return-requests', name: 'Return Requests' },
     { id: 'partial-return-requests', name: 'Partial Return Requests' },
     { id: 'cancel-requests', name: 'Cancel Requests' },
-    { id: 'refund', name: 'Refund' },
+    { id: 'refund', name: 'Refund (Use Add to Process)' },
     { id: 'payment-links', name: 'Payment Links' },
     { id: 'queries', name: 'Queries' },
     { id: 'categories', name: 'Categories' },
     { id: 'subCategories', name: 'Sub Categories' },
     { id: 'products', name: 'Products' },
     { id: 'brands', name: 'Brands' },
-    { id: 'design-studio', name: 'Design Studio' },
-    { id: 'home-layout', name: 'Home Layout' },
+    { id: 'design-studio', name: 'Groups (Design Studio)' },
+    { id: 'home-layout', name: 'Website & App Layouts' },
     { id: 'couponCodes', name: 'Coupon Codes' },
     { id: 'customers', name: 'Customers' },
     { id: 'employees', name: 'Employees' },
@@ -44,6 +41,7 @@ const permissionSections = [
     { id: 'reports', name: 'Reports' },
     { id: 'policies', name: 'Policies' },
     { id: 'blogs', name: 'Blogs' },
+    { id: 'settings', name: 'Settings' },
 ];
 
 const permissionTypes = [

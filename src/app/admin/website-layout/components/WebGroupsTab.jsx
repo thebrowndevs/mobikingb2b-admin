@@ -8,7 +8,7 @@ import { Loader2, Plus, X, Laptop, Smartphone, MoveUp, MoveDown } from 'lucide-r
 import { Reorder } from 'framer-motion';
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 
-function WebGroupsTab({ layout, onSave, isSaving }) {
+function WebGroupsTab({ layout, onSave, isSaving, canAdd, canEdit, canDelete }) {
     const { groupsQuery } = useGroups();
     const [assignedGroups, setAssignedGroups] = useState([]);
     const [selectorOpen, setSelectorOpen] = useState(false);
@@ -50,12 +50,14 @@ function WebGroupsTab({ layout, onSave, isSaving }) {
                     <h3 className="text-base font-bold text-slate-800">Home Layout Groups ({assignedGroups.length})</h3>
                     <p className="text-xs text-slate-500">Attach and sequence product grids, categories, and sliders on the homepage.</p>
                 </div>
-                <Button
-                    onClick={() => setSelectorOpen(true)}
-                    className="bg-primary-btn hover:bg-primary-btn-hover text-primary-btn-text shadow-none font-semibold text-xs h-9"
-                >
-                    <Plus size={16} className="mr-1" /> Add Layout Group
-                </Button>
+                {(canAdd || canEdit) && (
+                    <Button
+                        onClick={() => setSelectorOpen(true)}
+                        className="bg-primary-btn hover:bg-primary-btn-hover text-primary-btn-text shadow-none font-semibold text-xs h-9"
+                    >
+                        <Plus size={16} className="mr-1" /> Add Layout Group
+                    </Button>
+                )}
             </div>
 
             {assignedGroups.length === 0 ? (
@@ -86,29 +88,33 @@ function WebGroupsTab({ layout, onSave, isSaving }) {
                                         </div>
                                     </div>
 
-                                    <Button
-                                        variant="ghost"
-                                        size="icon"
-                                        onClick={() => removeGroup(group._id)}
-                                        className="h-8 w-8 text-red-650 hover:bg-red-50 rounded-lg"
-                                    >
-                                        <X size={16} />
-                                    </Button>
+                                    {(canDelete || canEdit) && (
+                                        <Button
+                                            variant="ghost"
+                                            size="icon"
+                                            onClick={() => removeGroup(group._id)}
+                                            className="h-8 w-8 text-red-650 hover:bg-red-50 rounded-lg"
+                                        >
+                                            <X size={16} />
+                                        </Button>
+                                    )}
                                 </Reorder.Item>
                             );
                         })}
                     </Reorder.Group>
 
-                    <div className="flex justify-end pt-4 border-t border-bdr2 mt-4">
-                        <Button
-                            onClick={handleSaveClick}
-                            disabled={isSaving}
-                            className="bg-primary-btn hover:bg-primary-btn-hover text-primary-btn-text shadow-none font-semibold text-xs h-9"
-                        >
-                            {isSaving && <Loader2 className="animate-spin mr-1.5 h-3.5 w-3.5" />}
-                            Save Groups Sequence
-                        </Button>
-                    </div>
+                    {canEdit && (
+                        <div className="flex justify-end pt-4 border-t border-bdr2 mt-4">
+                            <Button
+                                onClick={handleSaveClick}
+                                disabled={isSaving}
+                                className="bg-primary-btn hover:bg-primary-btn-hover text-primary-btn-text shadow-none font-semibold text-xs h-9"
+                            >
+                                {isSaving && <Loader2 className="animate-spin mr-1.5 h-3.5 w-3.5" />}
+                                Save Groups Sequence
+                            </Button>
+                        </div>
+                    )}
                 </div>
             )}
 

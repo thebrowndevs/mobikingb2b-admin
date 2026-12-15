@@ -6,10 +6,12 @@ import { Resources } from "@/lib/permissions";
 
 export const useWebsiteLayout = () => {
     const queryClient = useQueryClient();
-    const { checkView, checkEdit } = usePermissions();
+    const { checkView, checkAdd, checkEdit, checkDelete } = usePermissions();
 
     const canView = checkView(Resources.HOME_LAYOUT);
+    const canAdd = checkAdd(Resources.HOME_LAYOUT);
     const canEdit = checkEdit(Resources.HOME_LAYOUT);
+    const canDelete = checkDelete(Resources.HOME_LAYOUT);
 
     const websiteHomeQuery = useQuery({
         queryKey: ['websiteHomeAdmin'],
@@ -37,7 +39,9 @@ export const useWebsiteLayout = () => {
         updateWebsiteHome,
         permissions: {
             canView,
-            canEdit
+            canAdd,
+            canEdit,
+            canDelete
         }
     };
 };

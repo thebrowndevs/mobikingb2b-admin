@@ -11,7 +11,7 @@ import { format } from 'date-fns';
 import { Button } from '@/components/ui/button';
 import { FaPencilAlt } from 'react-icons/fa';
 
-function PolicyTable({ policies, setSelected, openForm }) {
+function PolicyTable({ policies, setSelected, openForm, canEdit }) {
     return (
         <section className="w-full bg-back2 border border-bdr2 rounded-xl overflow-hidden">
             <Table containerClassName="border-0 bg-transparent">
@@ -46,18 +46,22 @@ function PolicyTable({ policies, setSelected, openForm }) {
                             </TableCell>
                             <TableCell className="py-3.5">
                                 <div className="flex items-center justify-center">
-                                    <Button
-                                        variant="ghost"
-                                        size="sm"
-                                        className="h-8 w-8 p-0 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 border border-transparent hover:border-indigo-100 rounded-lg transition-all"
-                                        onClick={() => {
-                                            setSelected(item);
-                                            openForm(true);
-                                        }}
-                                        title="Edit Policy"
-                                    >
-                                        <FaPencilAlt size={13} />
-                                    </Button>
+                                    {canEdit ? (
+                                        <Button
+                                            variant="ghost"
+                                            size="sm"
+                                            className="h-8 w-8 p-0 text-slate-500 hover:text-indigo-600 hover:bg-indigo-50 border border-transparent hover:border-indigo-100 rounded-lg transition-all"
+                                            onClick={() => {
+                                                setSelected(item);
+                                                openForm(true);
+                                            }}
+                                            title="Edit Policy"
+                                        >
+                                            <FaPencilAlt size={13} />
+                                        </Button>
+                                    ) : (
+                                        <span className="text-slate-400 text-xs">—</span>
+                                    )}
                                 </div>
                             </TableCell>
                         </TableRow>

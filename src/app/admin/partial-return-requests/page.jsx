@@ -71,7 +71,8 @@ export default function PartialReturnRequestsPage() {
         searchQuery: debouncedSearch
     });
 
-    const { checkView, onlyAdmin } = usePermissions();
+    const { checkView, checkAdd, onlyAdmin } = usePermissions();
+    const canAdd = checkAdd('partial-return-requests') || onlyAdmin();
     if (!checkView('partial-return-requests') && !onlyAdmin()) {
         return <NotAuthorizedPage />;
     }
@@ -198,12 +199,14 @@ export default function PartialReturnRequestsPage() {
                     <Button variant="outline" className="shrink-0 text-xs border-slate-200 text-slate-700 h-9">
                         Total: {totalCount}
                     </Button>
-                    <Button
-                        onClick={() => setCreateDialogOpen(true)}
-                        className="bg-indigo-600 hover:bg-indigo-700 text-white shrink-0 text-xs font-semibold h-9 shadow-sm"
-                    >
-                        Raise Request
-                    </Button>
+                    {canAdd && (
+                        <Button
+                            onClick={() => setCreateDialogOpen(true)}
+                            className="bg-indigo-600 hover:bg-indigo-700 text-white shrink-0 text-xs font-semibold h-9 shadow-sm"
+                        >
+                            Raise Request
+                        </Button>
+                    )}
                 </div>
             </div>
 

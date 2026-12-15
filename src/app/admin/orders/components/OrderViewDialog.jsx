@@ -67,7 +67,7 @@ export function OrderViewDialog({ order, children }) {
     const [holdDialog, setHoldDialog] = useState(false)
     const [refundDialogOpen, setRefundDialogOpen] = useState(false)
     const [partialReturnDialogOpen, setPartialReturnDialogOpen] = useState(false)
-    const { markAsDelivered, permissions: { canProcessRefund } = {}, onlyAdmin } = useOrders()
+    const { markAsDelivered, permissions: { canEdit, canProcessRefund } = {}, onlyAdmin } = useOrders()
 
     const { data: paymentsRes } = useQuery({
         queryKey: ["order-payments", order?._id],
@@ -535,7 +535,7 @@ export function OrderViewDialog({ order, children }) {
                     <DialogFooter className="mt-6 flex items-end gap-1">
 
                         {/* accept order */}
-                        {order?.status === 'New' && order?.requests?.length <= 0 &&
+                        {canEdit && order?.status === 'New' && order?.requests?.length <= 0 &&
                             <div className=" flex gap-1">
                                 <Button variant="outline" onClick={() => { setHoldDialog(true) }}>Hold</Button>
 
@@ -550,7 +550,7 @@ export function OrderViewDialog({ order, children }) {
                         }
 
                         {/* cancel order */}
-                        {order?.requests && order?.requests?.length > 0
+                        {canEdit && order?.requests && order?.requests?.length > 0
                             && lastRequestOf(order).type === 'Cancel' && lastRequestOf(order).isRaised
                             && lastRequestOf(order).status === 'Pending' && !order?.returnData
                             && !(order?.returnData?.pickupScheduled || order?.returnData?.pickup_generated)
@@ -563,7 +563,7 @@ export function OrderViewDialog({ order, children }) {
                             </div>
                         }
 
-                        {(order?.status === 'New' || order?.status === 'Accepted') && !order?.abondonedOrder &&
+                        {onlyAdmin() && (order?.status === 'New' || order?.status === 'Accepted') && !order?.abondonedOrder &&
                             <Button
                                 variant="success"
                                 className="bg-emerald-600 hover:bg-emerald-700 text-white"
@@ -594,7 +594,7 @@ export function OrderViewDialog({ order, children }) {
                             </div>
                         )}
 
-                        {order?.status === "Delivered" && hasReturnableItems && (
+                        {(canEdit || onlyAdmin()) && order?.status === "Delivered" && hasReturnableItems && (
                             <div className="flex flex-col gap-1">
                                 <p className='text-sm text-gray-500 font-semibold'>Partial Return</p>
                                 <div>

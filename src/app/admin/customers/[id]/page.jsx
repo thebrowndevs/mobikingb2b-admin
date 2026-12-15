@@ -7,13 +7,16 @@ import { useUsers } from '@/hooks/useUsers';
 import OrderSkeletonPage from '../../orders/[id]/components/OrderSkeletonPage';
 import UserOrdersTable from './components/UserOrdersTable';
 import Loader from '@/components/Loader';
+import NotAuthorizedPage from '@/components/notAuthorized';
 
 function page() {
     const params = useParams();
     const id = params.id;
-    const { getSingleUserQuery, approveCustomerBusiness } = useUsers();
+    const { getSingleUserQuery, approveCustomerBusiness, permissions: { canView, canEdit } = {} } = useUsers();
     const { data: userResp, isLoading, error } = getSingleUserQuery(id)
     const user = userResp?.data || {};
+
+    if (!canView) return <NotAuthorizedPage />;
 
     console.log(user)
 
@@ -101,6 +104,7 @@ function page() {
                     <BusinessVerificationCard
                         user={user}
                         onVerify={approveCustomerBusiness.mutateAsync}
+                        canEdit={canEdit}
                     // isLoading can be managed via approveCustomerBusiness.isPending if needed
                     />
                 )}

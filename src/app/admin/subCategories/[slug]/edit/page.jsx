@@ -7,15 +7,16 @@ import SubCategoryForm from '../../components/SubCategoryForm';
 import { useParams, useRouter } from 'next/navigation';
 import { Button } from '@/components/ui/button';
 import { ArrowLeft, Loader2 } from 'lucide-react';
+import NotAuthorizedPage from '@/components/notAuthorized';
 
 function page() {
   const router = useRouter()
   const params = useParams();
   const slug = params.slug;
-  const { updateService, getSubServiceQuery } = useSubCategories()
+  const { updateSubCategory, getSubServiceQuery, permissions: { canEdit } = {} } = useSubCategories()
   const { data: subCategory, isLoading, error } = getSubServiceQuery(slug);
 
-  const { updateSubCategory } = useSubCategories()
+  if (!canEdit) return <NotAuthorizedPage />
 
   const defaultData = subCategory?.data
 

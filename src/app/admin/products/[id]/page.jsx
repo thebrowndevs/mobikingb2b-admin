@@ -6,11 +6,17 @@ import InnerDashboardLayout from "@/components/dashboard/InnerDashboardLayout";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft } from "lucide-react";
 import { useRouter, useParams } from "next/navigation";
+import { usePermissions } from "@/hooks/usePermissions";
+import { Resources } from "@/lib/permissions";
+import NotAuthorizedPage from "@/components/notAuthorized";
 
 export default function Page() {
   const router = useRouter();
   const params = useParams();
   const id = params.id;
+  const { checkEdit } = usePermissions();
+
+  if (!checkEdit(Resources.PRODUCTS)) return <NotAuthorizedPage />;
 
   return (
     <InnerDashboardLayout>

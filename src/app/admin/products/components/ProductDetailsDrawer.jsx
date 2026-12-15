@@ -799,8 +799,9 @@ function QuotationsPanel({ product, getProductQuotationsQuery }) {
 }
 
 /* ─────────────────────── MAIN DRAWER ─────────────────────── */
-export default function ProductDetailsDrawer({ open, onOpenChange, productId, onEdit, onUpdateStock }) {
-  const { getProductByIdQuery, getProductOrdersQuery, getProductQuotationsQuery } = useProducts();
+export default function ProductDetailsDrawer({ open, onOpenChange, productId, onEdit, onUpdateStock, canEdit: canEditProp }) {
+  const { getProductByIdQuery, getProductOrdersQuery, getProductQuotationsQuery, permissions: { canEdit: hookCanEdit } = {} } = useProducts();
+  const canEdit = canEditProp !== undefined ? canEditProp : hookCanEdit;
   const [activeTab, setActiveTab] = useState("overview");
 
   const { data: productResp, isLoading, error } = getProductByIdQuery(productId);
@@ -866,7 +867,7 @@ export default function ProductDetailsDrawer({ open, onOpenChange, productId, on
             </div>
 
             {/* Action Buttons — dark/inverted for visibility */}
-            {product && (
+            {product && canEdit && (
               <div className="flex gap-2 shrink-0 mr-6">
                 <Button
                   variant="outline"

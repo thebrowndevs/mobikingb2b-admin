@@ -41,6 +41,7 @@ import OrderTimeline from "@/components/OrderTimeline";
 import ActivityLogDrawer from "@/components/ActivityLogDrawer";
 import GSTBillDownloadV2 from "@/components/GSTBillV2";
 import ProformaInvoiceDownload from "@/components/ProformaInvoice";
+import NotAuthorizedPage from "@/components/notAuthorized";
 
 function page() {
     const params = useParams();
@@ -227,6 +228,7 @@ function page() {
         onError: (err) => toast.error(err?.response?.data?.message || "Failed to remove coupon")
     });
 
+    if (!canView) return <NotAuthorizedPage />
     if (isLoading) return <OrderSkeletonPage />
     if (error) return <p>Error: {error.message}</p>
 
@@ -386,7 +388,7 @@ function page() {
                     <UpperDetailss order={order} admin={isAdmin} canEdit={canEdit} />
 
                     {/* Order Timeline & Call Attempts */}
-                    <OrderTimeline order={order} />
+                    <OrderTimeline order={order} canEdit={canEdit} />
 
                     {isActivityOpen && (
                         <ActivityLogDrawer
@@ -523,7 +525,7 @@ function page() {
                                                     {payment.notes || "—"}
                                                 </td>
                                                 <td className="p-3 text-right whitespace-nowrap space-x-1.5">
-                                                    {payment.status === "Pending" && !payment.couponId && (
+                                                    {canEdit && !order?.isLocked && payment.status === "Pending" && !payment.couponId && (
                                                         <Button
                                                             variant="ghost"
                                                             size="sm"
@@ -557,7 +559,7 @@ function page() {
                                                             >
                                                                 <Copy className="w-3.5 h-3.5" /> Copy Link
                                                             </Button>
-                                                        ) : (
+                                                        ) : canEdit && !order?.isLocked ? (
                                                             <Button
                                                                 variant="ghost"
                                                                 size="sm"
@@ -570,7 +572,7 @@ function page() {
                                                             >
                                                                 <Link2 className="w-3.5 h-3.5" /> Generate Link
                                                             </Button>
-                                                        )
+                                                        ) : null
                                                     )}
                                                 </td>
                                             </tr>

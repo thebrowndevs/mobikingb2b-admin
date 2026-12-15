@@ -10,7 +10,7 @@ import toast from 'react-hot-toast';
 import { uploadImage3 } from '@/lib/services/uploadImage2';
 import { Reorder } from 'framer-motion';
 
-function WebBannersTab({ layout, onSave, isSaving }) {
+function WebBannersTab({ layout, onSave, isSaving, canAdd, canEdit, canDelete }) {
     const [banners, setBanners] = useState([]);
     const [uploadingIndex, setUploadingIndex] = useState(null); // { index, field: 'desktopUrl' | 'mobileUrl' }
 
@@ -80,12 +80,14 @@ function WebBannersTab({ layout, onSave, isSaving }) {
                     <h3 className="text-base font-bold text-slate-800">Home Slider Banners ({banners.length})</h3>
                     <p className="text-xs text-slate-500">Configure promotional slide banners for desktop and mobile apps.</p>
                 </div>
-                <Button
-                    onClick={handleAddBanner}
-                    className="bg-primary-btn hover:bg-primary-btn-hover text-primary-btn-text shadow-none font-semibold text-xs h-9"
-                >
-                    <Plus size={16} className="mr-1" /> Add Slide Banner
-                </Button>
+                {(canAdd || canEdit) && (
+                    <Button
+                        onClick={handleAddBanner}
+                        className="bg-primary-btn hover:bg-primary-btn-hover text-primary-btn-text shadow-none font-semibold text-xs h-9"
+                    >
+                        <Plus size={16} className="mr-1" /> Add Slide Banner
+                    </Button>
+                )}
             </div>
 
             {banners.length === 0 ? (
@@ -100,16 +102,18 @@ function WebBannersTab({ layout, onSave, isSaving }) {
                             value={banner}
                             className="bg-back2 border border-bdr2 rounded-xl p-5 space-y-4 cursor-grab active:cursor-grabbing hover:border-slate-350 transition-colors relative"
                         >
-                            <div className="absolute right-4 top-4 z-10">
-                                <Button
-                                    variant="ghost"
-                                    onClick={() => handleRemoveBanner(idx)}
-                                    className="h-8 w-8 text-red-650 hover:bg-red-50 rounded-lg p-0"
-                                    title="Delete Slide"
-                                >
-                                    <Trash2 size={16} />
-                                </Button>
-                            </div>
+                            {(canDelete || canEdit) && (
+                                <div className="absolute right-4 top-4 z-10">
+                                    <Button
+                                        variant="ghost"
+                                        onClick={() => handleRemoveBanner(idx)}
+                                        className="h-8 w-8 text-red-650 hover:bg-red-50 rounded-lg p-0"
+                                        title="Delete Slide"
+                                    >
+                                        <Trash2 size={16} />
+                                    </Button>
+                                </div>
+                            )}
 
                             <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400 bg-back1 border border-bdr2 px-2 py-0.5 rounded">
                                 Slide #{idx + 1}
@@ -218,16 +222,18 @@ function WebBannersTab({ layout, onSave, isSaving }) {
                 </Reorder.Group>
             )}
 
-            <div className="flex justify-end pt-4 border-t border-bdr2">
-                <Button
-                    onClick={handleSaveClick}
-                    disabled={isSaving || banners.length === 0}
-                    className="bg-primary-btn hover:bg-primary-btn-hover text-primary-btn-text shadow-none font-semibold text-xs h-9"
-                >
-                    {isSaving && <Loader2 className="animate-spin mr-1.5 h-3.5 w-3.5" />}
-                    Save Banners Layout
-                </Button>
-            </div>
+            {canEdit && (
+                <div className="flex justify-end pt-4 border-t border-bdr2">
+                    <Button
+                        onClick={handleSaveClick}
+                        disabled={isSaving || banners.length === 0}
+                        className="bg-primary-btn hover:bg-primary-btn-hover text-primary-btn-text shadow-none font-semibold text-xs h-9"
+                    >
+                        {isSaving && <Loader2 className="animate-spin mr-1.5 h-3.5 w-3.5" />}
+                        Save Banners Layout
+                    </Button>
+                </div>
+            )}
         </div>
     );
 }
